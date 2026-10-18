@@ -282,13 +282,16 @@ html:has(.wl[open]) { overflow: hidden; }
 .viewport { flex: 1; min-width: 0; overflow: hidden; border-radius: var(--radius-md); margin-block: -12px; }   /* the slides pad 12px for the glow; pull it back so the card itself sets the panel spacing */
 .track { display: flex; transition: transform .45s cubic-bezier(.4, 0, .2, 1); }
 .slide { min-width: 100%; display: flex; justify-content: center; padding: 12px; }   /* room inside the viewport for the gift card's glow */
-.gift { width: min(100%, 480px); background: var(--bg-highlight); border-radius: var(--radius-md); border: 1px solid color-mix(in srgb, var(--accent) 64%, transparent); box-shadow: 0 0 8px 1px color-mix(in srgb, var(--accent) 55%, transparent); padding: 40px var(--space-5) 40px var(--space-6); display: grid; grid-template-columns: min-content minmax(0, 267px); gap: var(--space-5); align-items: center; justify-content: space-between; }   /* the card image gives way on narrow screens; the value never wraps */
-.gift-copy { align-self: stretch; display: flex; flex-direction: column; }
-.gift-copy .eyebrow { white-space: nowrap; }   /* the text column is as narrow as its widest unbreakable line, so the name wraps and the card image keeps its room */
-.gift-copy > div { margin: auto 0; }   /* the value sits centred in the space under the label */
-.gift-img { width: 100%; height: auto; border-radius: 12px; box-shadow: 0 10px 24px -12px rgba(34, 28, 23, .45); }
-.gift .val { font-size: 56px; line-height: 1; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }   /* the value always stays on one line */
-.gift .val.long { font-size: 40px; }   /* wordy values like "1 month" step down so they still fit */
+/* Gift card – promotional treatment. Two zones: linen copy strip (left) + dark image zone (right).
+   No capsule glow – this is a reward, not a vote target. Two contrasting colours are permitted
+   because the gift card is the promotional / reward element (~10% rule). */
+.gift { width: min(100%, 480px); border-radius: var(--radius-lg); overflow: hidden; display: grid; grid-template-columns: 1fr 228px; gap: 0; padding: 0; align-items: stretch; background: linear-gradient(to right, var(--bg-highlight) calc(100% - 228px), var(--inverted) calc(100% - 228px)); box-shadow: 0 8px 32px -8px rgba(34, 28, 23, .16); }
+.gift-copy { padding: 36px 20px 36px 28px; display: flex; flex-direction: column; }
+.gift-copy .eyebrow { white-space: nowrap; }
+.gift-copy > div { margin: auto 0; }
+.gift-img { display: block; width: 190px; height: auto; border-radius: 10px; outline: 1px solid rgba(255,255,255,.12); margin: 24px 24px 24px 14px; }
+.gift .val { font-size: 56px; line-height: 1; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+.gift .val.long { font-size: 40px; }
 .gift .name { font-size: 14px; color: var(--text-subdued); margin-top: var(--space-1); }
 .dots { display: flex; gap: var(--space-2); }
 .car-foot { display: flex; align-items: center; }
