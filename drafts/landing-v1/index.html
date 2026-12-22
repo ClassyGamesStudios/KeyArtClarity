@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Key Art Clarity — A/B Test Your Steam Capsule &amp; Key Art</title>
 <meta name="description" content="A/B test your Steam capsule and key art with real players who play your genre. Know which one wins before you spend on marketing. Join the waitlist.">
-<link rel="canonical" href="https://keyartclarity.com/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://keyartclarity.com/">
 <meta property="og:site_name" content="Key Art Clarity">
@@ -15,6 +14,29 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<script>
+/* Audience pages: /players and /developers serve this same file (app.py). The path, or ?for=players / ?for=developers
+   on a plain static server, puts aud-players or aud-developers on <html> before anything renders. CSS then hides the
+   other audience's [data-aud] blocks, the waitlist popup skips "player or developer?", and the title and description
+   below change to match. / shows both. The canonical link is added here for every path, so a page only ever has one. */
+(function () {
+  var m = location.pathname.match(/^\/(players|developers)\/?$/) || location.search.match(/[?&]for=(players|developers)\b/);
+  var aud = m ? m[1] : '';
+  var META = {   // wording from the page itself: each audience's panel copy and the popup's one-liners
+    players: ['Pick what catches your eye. Earn rewards. | Key Art Clarity',
+      "See two images from upcoming games. Pick the one you like best. Earn XP for every pick and swap XP for gift cards. It's free. Join the waitlist."],
+    developers: ['Know which Key Asset performs best | Key Art Clarity',
+      'Your Key Asset versions go head to head in front of players who play your genre. You see which one performs best, and why. No AI predictions. No subscriptions. Join the waitlist.']
+  };
+  if (aud) {
+    document.documentElement.classList.add('aud-' + aud);
+    document.title = META[aud][0];
+    document.querySelector('meta[name="description"]').setAttribute('content', META[aud][1]);
+  }
+  var canon = document.createElement('link'); canon.rel = 'canonical'; canon.href = 'https://keyartclarity.com/' + aud;
+  document.head.appendChild(canon);
+})();
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 -6.65 48.5 48.5%27%3E%3Crect x=%271.3%27 y=%271.3%27 width=%2730%27 height=%2718%27 rx=%272%27 fill=%27none%27 stroke=%27%23221c17%27 stroke-width=%272.6%27 opacity=%27.45%27/%3E%3Crect x=%2710%27 y=%2711%27 width=%2738.5%27 height=%2724.2%27 rx=%273.3%27 fill=%27%232b52a8%27/%3E%3Cpath d=%27M23.2 23.1l4.4 4.4 7.7-8.25%27 fill=%27none%27 stroke=%27%23faf7f1%27 stroke-width=%273.3%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -56,6 +78,9 @@ h1, h2, h3, p { margin: 0; }
 .group-title { margin-bottom: 0; text-align: center; font: 800 var(--fs-display)/1.1 var(--font-display); letter-spacing: -.02em; color: var(--accent); }   /* "For players" / "For developers": names the panels below it, between the rule and the panel */
 .page > .group-title + * { margin-top: 24px; }
 .end-space { height: 1px; }   /* gives the closing rule the same gap below it as the others */
+/* Audience pages: [data-aud] marks blocks that belong to one audience only. Each marked run takes one of its .rule
+   spacers with it, so the gaps around what is left match /. */
+html.aud-players [data-aud="developers"], html.aud-developers [data-aud="players"] { display: none; }
 .panel { background: var(--bg-elevated); border-radius: var(--radius-md); border: 1px solid color-mix(in srgb, var(--accent) 64%, transparent); box-shadow: 0 0 8px 1px color-mix(in srgb, var(--accent) 55%, transparent); }   /* same cobalt line as the rules, with the soft glow of a hovered capsule */
 .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-deep); }
 
@@ -487,7 +512,7 @@ html:has(.wl[open]) { overflow: hidden; }
     <header class="topbar">
       <a class="logo" href="#" aria-label="Key Art Clarity"><svg viewBox="0 0 48.5 35.2" aria-hidden="true" focusable="false"><use href="#logo-mark"/></svg><span class="logo-words" aria-hidden="true"><span>Key Art</span><span>Clarity</span></span></a>
       <span class="grow"></span>
-      <span class="links"><a class="btn btn-text" href="#players">Players</a><a class="btn btn-text" href="#developers">Developers</a></span>
+      <span class="links"><a class="btn btn-text" href="#players" data-aud="players">Players</a><a class="btn btn-text" href="#developers" data-aud="developers">Developers</a></span>
       <a class="btn btn-lg btn-primary tx tx-accent" href="#wall" data-join>Join the waitlist</a>
     </header>
 
@@ -518,12 +543,13 @@ html:has(.wl[open]) { overflow: hidden; }
     </div>
   </section>
 
-  <hr class="rule">
+  <!-- data-aud: shown on / and on that audience's page only (see the head script). -->
+  <hr class="rule" data-aud="players">
 
-  <h2 class="group-title">For the players</h2>
+  <h2 class="group-title" data-aud="players">For the players</h2>
 
   <!-- PLAYERS: copy left, carousel right, so the copy lines up with the developers panel. -->
-  <section class="panel band" id="players">
+  <section class="panel band" id="players" data-aud="players">
     <div class="carousel" id="car">
       <div class="car-stage">
         <button class="icon-btn" id="prev" aria-label="Previous gift card"><svg><use href="#i-prev"/></svg></button>
@@ -545,10 +571,10 @@ html:has(.wl[open]) { overflow: hidden; }
     </div>
   </section>
 
-  <hr class="rule">
+  <hr class="rule" data-aud="players">
 
   <!-- FINALE: wall as a dimmed background, copy on top. -->
-  <section class="panel finale" id="wall">
+  <section class="panel finale" id="wall" data-aud="players">
     <div class="wall-bg" id="wallBg" aria-hidden="true"></div>
     <div class="copy-c">
       <h2>Hundreds of upcoming games are waiting for your pick.</h2>
@@ -556,12 +582,12 @@ html:has(.wl[open]) { overflow: hidden; }
     </div>
   </section>
 
-  <hr class="rule">
+  <hr class="rule" data-aud="developers">
 
-  <h2 class="group-title">For the developers</h2>
+  <h2 class="group-title" data-aud="developers">For the developers</h2>
 
   <!-- DEVELOPERS: copy left, four versions right. -->
-  <section class="panel band" id="developers">
+  <section class="panel band" id="developers" data-aud="developers">
     <div class="copy">
       <h2>Know which Key Asset performs best<br>before spending on marketing.</h2>
       <p>Your Key Asset versions go head to head in front of players who play your genre. You see which one performs best, and why.</p>
@@ -578,10 +604,10 @@ html:has(.wl[open]) { overflow: hidden; }
     <div class="dev-col"><div class="dev-stage" id="devStage" aria-hidden="true"></div></div>
   </section>
 
-  <hr class="rule">
+  <hr class="rule" data-aud="developers">
 
   <!-- STUDIOS: who is already here. A static grid, everything visible at once. -->
-  <section class="panel studios" id="studios">
+  <section class="panel studios" id="studios" data-aud="developers">
     <h2>Who is actually using Key Art Clarity</h2>
     <div class="logos">   <!-- real studio logos, kept in art/studios -->
       <img src="art/studios/classy_games.png" alt="Classy Games">
@@ -598,7 +624,7 @@ html:has(.wl[open]) { overflow: hidden; }
   <!-- FAQ: one dropdown for players, one for developers. -->
   <section class="panel faq" id="faq">
     <h2>FAQ</h2>
-    <details>
+    <details data-aud="players">
       <summary>For players<svg aria-hidden="true"><use href="#i-next"/></svg></summary>
       <dl>
         <div><dt>Is it free?</dt><dd>Yes. Joining and voting are free, always.</dd></div>
@@ -607,7 +633,7 @@ html:has(.wl[open]) { overflow: hidden; }
         <div><dt>When can I start?</dt><dd>Join the waitlist and we'll email you the moment your spot opens.</dd></div>
       </dl>
     </details>
-    <details>
+    <details data-aud="developers">
       <summary>For developers<svg aria-hidden="true"><use href="#i-next"/></svg></summary>
       <dl>
         <div><dt>Is this another SaaS subscription?</dt><dd>No, and it never will be. Right now it's 100% free. In the future, testing a Key Asset will cost a small one-off fee. No subscription, ever.</dd></div>
@@ -920,7 +946,7 @@ var WALL = ["main_1001520.jpg", "main_1730600.jpg", "main_2195450.jpg", "main_22
 })();
 
 /* Waitlist popup: every [data-join] opens it. A bare data-join starts at "player or developer?";
-   data-join="player" / "developer" goes straight to the email step. Submits to /api/waitlist:
+   data-join="player" / "developer" goes straight to the email step, and so does every button on /players or /developers. Submits to /api/waitlist:
    201 joined, 409 already on the list, 400 bad input, 503 server trouble. */
 (function () {
   var dlg = document.getElementById('waitlist');
@@ -933,6 +959,7 @@ var WALL = ["main_1001520.jpg", "main_1730600.jpg", "main_2195450.jpg", "main_22
   var form = dlg.querySelector('form'), email = form.querySelector('input[name="email"]');
   var honeypot = form.querySelector('input[name="website"]'), submit = form.querySelector('.wl-submit');
   var msg = form.querySelector('.form-msg'), type = 'player';
+  var root = document.documentElement, AUD = root.classList.contains('aud-players') ? 'player' : root.classList.contains('aud-developers') ? 'developer' : '';
 
   function show(name, focusSel) {
     dlg.querySelectorAll('.wl-step').forEach(function (el) { el.hidden = el.getAttribute('data-step') !== name; });
@@ -958,7 +985,7 @@ var WALL = ["main_1001520.jpg", "main_1730600.jpg", "main_2195450.jpg", "main_22
   }
 
   document.querySelectorAll('[data-join]').forEach(function (el) {
-    el.addEventListener('click', function (e) { e.preventDefault(); open(el.getAttribute('data-join')); });
+    el.addEventListener('click', function (e) { e.preventDefault(); open(el.getAttribute('data-join') || AUD); });
   });
   dlg.querySelectorAll('.wl-choice').forEach(function (b) {
     b.addEventListener('click', function () { choose(b.getAttribute('data-type')); });

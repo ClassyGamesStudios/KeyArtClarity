@@ -691,6 +691,23 @@ def index():
     return send_from_directory(LANDING_DIR, 'index.html')
 
 
+# Audience versions of the landing page. Same file: its head script reads the path and
+# hides the other audience's sections.
+@app.route('/players')
+@app.route('/developers')
+def landing_audience():
+    return send_from_directory(LANDING_DIR, 'index.html')
+
+
+# With a trailing slash the page's relative art/ and vendor/ paths would resolve under
+# /players/, so send the slash version to the canonical URL, query string (UTMs) and all.
+@app.route('/players/')
+@app.route('/developers/')
+def landing_audience_slash():
+    qs = request.query_string.decode('utf-8', 'replace')
+    return redirect(request.path.rstrip('/') + ('?' + qs if qs else ''), 301)
+
+
 @app.route('/art/<path:filename>')
 def landing_art(filename):
     return send_from_directory(os.path.join(LANDING_DIR, 'art'), filename)
