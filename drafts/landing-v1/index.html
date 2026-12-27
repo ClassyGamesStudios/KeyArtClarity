@@ -3,22 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Key Art Clarity — A/B Test Your Steam Capsule &amp; Key Art</title>
-<meta name="description" content="A/B test your Steam capsule and key art with real players who play your genre. Know which one wins before you spend on marketing. Join the waitlist.">
+<title>Key Art Clarity — Which game would you play?</title>
+<meta name="description" content="See two images from upcoming games. Pick the one you'd play. Earn XP for every pick and swap it for gift cards. It's free. Join the waitlist.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://keyartclarity.com/">
 <meta property="og:site_name" content="Key Art Clarity">
-<meta property="og:title" content="Key Art Clarity — A/B Test Your Steam Capsule &amp; Key Art">
-<meta property="og:description" content="A/B test your Steam capsule and key art with real players who play your genre. Know which one wins before you spend on marketing. Join the waitlist.">
+<meta property="og:title" content="Key Art Clarity — Which game would you play?">
+<meta property="og:description" content="See two images from upcoming games. Pick the one you'd play. Earn XP for every pick and swap it for gift cards. It's free. Join the waitlist.">
 <meta property="og:image" content="https://keyartclarity.com/art/share-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script>
 /* Audience pages: /players and /developers serve this same file (app.py). The path, or ?for=players / ?for=developers
-   on a plain static server, puts aud-players or aud-developers on <html> before anything renders. CSS then hides the
-   other audience's [data-aud] blocks, the waitlist popup skips "player or developer?", and the title and description
-   below change to match. / shows both. The canonical link is added here for every path, so a page only ever has one. */
+   on a plain static server, puts aud-players or aud-developers on <html> before anything renders; / gets aud-home.
+   CSS then shows each page its own blocks: / is the battle only, /developers starts at its panel, and nothing about
+   developers ever shows on / or /players. The static title and description are the players' (what / and link previews
+   use); /developers swaps them below. The canonical link is added here for every path, so a page only ever has one.
+   ponytail: / still carries the developer sections in its source, just hidden; strip them in app.py if that matters. */
 (function () {
   var m = location.pathname.match(/^\/(players|developers)\/?$/) || location.search.match(/[?&]for=(players|developers)\b/);
   var aud = m ? m[1] : '';
@@ -26,10 +28,10 @@
     players: ['Pick what catches your eye. Earn rewards. | Key Art Clarity',
       "See two images from upcoming games. Pick the one you like best. Earn XP for every pick and swap XP for gift cards. It's free. Join the waitlist."],
     developers: ['Know which Key Asset performs best | Key Art Clarity',
-      'Your Key Asset versions go head to head in front of players who play your genre. You see which one performs best, and why. No AI predictions. No subscriptions. Join the waitlist.']
+      'Your Key Asset versions go head to head in front of players who play your genre. You see which one performs best, and why. No AI predictions. Join the waitlist.']
   };
+  document.documentElement.classList.add('aud-' + (aud || 'home'));
   if (aud) {
-    document.documentElement.classList.add('aud-' + aud);
     document.title = META[aud][0];
     document.querySelector('meta[name="description"]').setAttribute('content', META[aud][1]);
   }
@@ -75,12 +77,62 @@ h1, h2, h3, p { margin: 0; }
 .rule { border: 0; height: 2px; width: min(100%, 1120px); margin: 56px auto 0; background: none; }   /* invisible now: only keeps the spacing between sections */
 .rule-line { background: color-mix(in srgb, var(--accent) 64%, transparent); margin-top: 112px; }   /* the one visible rule, above the FAQ */
 .page > .rule + * { margin-top: 56px; }   /* block layout, not flex: a flex-item pin target breaks GSAP's spacer sizing */
-.group-title { margin-bottom: 0; text-align: center; font: 800 var(--fs-display)/1.1 var(--font-display); letter-spacing: -.02em; color: var(--accent); }   /* "For players" / "For developers": names the panels below it, between the rule and the panel */
-.page > .group-title + * { margin-top: 24px; }
 .end-space { height: 1px; }   /* gives the closing rule the same gap below it as the others */
 /* Audience pages: [data-aud] marks blocks that belong to one audience only. Each marked run takes one of its .rule
    spacers with it, so the gaps around what is left match /. */
 html.aud-players [data-aud="developers"], html.aud-developers [data-aud="players"] { display: none; }
+/* .only-players / .only-developers: on that audience's page only, never on /. */
+html:not(.aud-players) .only-players, html:not(.aud-developers) .only-developers { display: none; }
+html[class*="aud-"] .wl-info { grid-template-columns: 1fr; }   /* every page shows just one card in the popup */
+/* /: the battle and nothing else. No scroll, and nothing about developers, CTR or marketing: players never see that side. */
+html.aud-home .page > :not(.fold), html.aud-home .float-join { display: none; }
+/* /developers: no battle. The page starts at the developers panel. */
+html.aud-developers .hero { display: none; }
+html.aud-developers .fold { min-height: 0; }
+
+/* Developers: the market panel. Copy left, the releases-per-year chart right. */
+.band.market { align-items: start; }
+.market .copy h3 { margin-top: var(--space-3); font-size: 20px; font-weight: 800; color: var(--accent-deep); }
+.facts.facts-1 { grid-template-columns: 1fr; margin-top: 0; font-size: 16px; font-weight: 500; letter-spacing: 0; }
+.chart { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.chart figcaption { font-weight: 700; }
+.chart .src { font-size: 12px; color: var(--text-muted); }
+/* One series, so one colour and no legend. Gridlines at 10k / 20k / 30k; each bar has a hover/focus tooltip. */
+.plot { --max: 68000; position: relative; height: 280px; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; align-items: end; padding-left: 36px;
+  background: linear-gradient(to top, transparent calc(100% * 20000 / var(--max) - 1px), color-mix(in srgb, var(--text-base) 12%, transparent) 0 calc(100% * 20000 / var(--max)), transparent 0),
+              linear-gradient(to top, transparent calc(100% * 40000 / var(--max) - 1px), color-mix(in srgb, var(--text-base) 12%, transparent) 0 calc(100% * 40000 / var(--max)), transparent 0),
+              linear-gradient(to top, transparent calc(100% * 60000 / var(--max) - 1px), color-mix(in srgb, var(--text-base) 12%, transparent) 0 calc(100% * 60000 / var(--max)), transparent 0);
+  background-size: calc(100% - 36px) calc(100% - 22px); background-position: 36px 0; background-repeat: no-repeat; }
+.plot .gl { position: absolute; left: 0; font-size: 11px; color: var(--text-muted); transform: translateY(50%); }
+.bar-col { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; }
+.yb { position: relative; width: min(100%, 28px); height: calc((100% - 22px) * var(--v) / var(--max)); border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--accent) 55%, var(--bg-elevated)); outline: none; }
+.yb.yb-now { background: var(--accent); }
+.yb.yb-proj { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--accent) 45%, transparent) 0 2px, transparent 2px 7px); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.yb.yb-proj::before { content: "~60,000"; position: absolute; bottom: calc(100% + 6px); right: 0; font-size: 13px; font-weight: 800; color: var(--text-base); white-space: nowrap; }
+.yb.yb-proj:hover::before, .yb.yb-proj:focus-visible::before { opacity: 0; }
+.yr-proj { font-style: italic; }
+.yb::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 4px 8px; border-radius: 6px; background: var(--text-base); color: var(--bg-elevated); font-size: 12px; font-weight: 700; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 2; }
+.yb:hover::after, .yb:focus-visible::after { opacity: 1; }
+.bar-col:nth-child(-n+5 of .bar-col) .yb::after { left: 0; transform: none; }
+.bar-col:nth-last-child(-n+2) .yb::after { left: auto; right: 0; transform: none; }
+.yb:focus-visible { box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 0 4px var(--text-base); }
+.yb.yb-now::before { content: "36,027"; position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); font-size: 13px; font-weight: 800; color: var(--text-base); white-space: nowrap; }
+.yb.yb-now:hover::before, .yb.yb-now:focus-visible::before { opacity: 0; }
+.yr { font-size: 11px; color: var(--text-muted); height: 16px; }
+@media (max-width: 600px) { .plot { height: 220px; } .bar-col:nth-child(odd of .bar-col) .yr { visibility: hidden; } }
+
+/* Developers: who sees your capsule. Three very different games, each with the players it would be shown to. */
+.ex-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
+.ex { margin: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.ex figcaption { display: flex; flex-direction: column; gap: var(--space-2); }
+.ex b { font-size: 18px; }
+.ex .lbl { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.chips i { font-style: normal; font-size: 14px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--bg-highlight); color: var(--accent-deep); }
+.ex .eg { font-size: 14px; color: var(--text-subdued); }
+@media (max-width: 900px) { .ex-grid { grid-template-columns: 1fr; } }
+
+/* How it works: three numbered steps in one panel. */
 .panel { background: var(--bg-elevated); border-radius: var(--radius-md); border: 1px solid color-mix(in srgb, var(--accent) 64%, transparent); box-shadow: 0 0 8px 1px color-mix(in srgb, var(--accent) 55%, transparent); }   /* same cobalt line as the rules, with the soft glow of a hovered capsule */
 .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-deep); }
 
@@ -220,7 +272,6 @@ html.no-gsap .tx:hover, html.no-gsap .tx:focus-visible, html.no-gsap .tx:focus-w
   .match.first .slot:nth-child(3) { animation: deal .8s cubic-bezier(.16, 1, .3, 1) .43s both; }
   .vs, .score { animation: fadeUp .6s cubic-bezier(.16, 1, .3, 1) .65s both; }
   .ghost { animation: ghostIn .5s ease-out both; }
-  .g-end { animation: fadeUp .55s cubic-bezier(.16, 1, .3, 1) both; }
 }
 .g-card.lose { opacity: .3; }
 
@@ -228,71 +279,59 @@ html.no-gsap .tx:hover, html.no-gsap .tx:focus-visible, html.no-gsap .tx:focus-w
 .score { position: absolute; left: 0; right: 0; top: calc(var(--deck-top) + var(--hd) + 28px); z-index: 4; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
 .score-row { position: relative; display: flex; align-items: baseline; }
 .score-row .eyebrow { position: absolute; left: 100%; bottom: .3em; margin-left: var(--space-2); }   /* hangs off the number so the number itself is what's centred */
+.nudge { position: absolute; left: 50%; top: 50%; z-index: 7; transform: translate(-50%, -50%) scale(.9); padding: var(--space-3) var(--space-5); border-radius: var(--radius-md); background: var(--text-base); color: var(--bg-elevated); font-size: 16px; font-weight: 800; white-space: nowrap; text-decoration: none; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; box-shadow: 0 10px 24px -12px rgba(34, 28, 23, .6); }
+.nudge.on { opacity: 1; transform: translate(-50%, -50%); pointer-events: auto; }   /* shown over the score on every pick once the free XP is used up */
 .score .num { display: inline-block; font-size: 64px; line-height: 1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .score-row::after { content: ""; position: absolute; inset: -10px -20px; border-radius: 50%; border: 3px solid var(--accent); opacity: 0; pointer-events: none; }
 .score-row.pop::after { animation: burst .6s ease-out; }
 @keyframes burst { from { transform: scale(.6); opacity: .8; } to { transform: scale(1.7); opacity: 0; } }
-/* Multiplier (app rule: a vote pays 10 x multiplier, and every 10 votes adds 0.1x) */
+/* Multiplier (a pick pays 10 x multiplier; the demo adds 0.1x every 2 picks) */
 .mult { display: inline-block; min-width: 3.6em; text-align: center; overflow: hidden; font-size: 16px; line-height: 1.5; font-weight: 700; font-variant-numeric: tabular-nums; padding: 2px var(--space-3); border-radius: var(--radius-md); background: var(--accent); color: var(--on-inverted); }
 .gain { position: absolute; left: 0; top: 0; z-index: 6; font-size: 36px; font-weight: 700; color: var(--accent); text-shadow: 0 0 6px var(--paper), 0 0 14px var(--paper), 0 0 24px var(--paper); opacity: 0; pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .mult-pop { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); text-align: center; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 6; }
 .mult-pop b { display: block; font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; }
 .mult-pop i { display: block; font-style: normal; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-deep); }
 
-/* Match 5: waitlist prompt with the 3 steps. Text only, no card fills. */
-.g-end { display: none; flex-direction: column; align-items: center; gap: var(--space-4); margin-top: var(--space-6); width: 100%; max-width: 720px; }
-.g-end h2 { max-width: 760px; font-size: var(--fs-h2); line-height: 1.25; font-weight: 700; letter-spacing: -.01em; }
-.g-end-sub { margin: calc(-1 * var(--space-2)) 0 0; font-size: 16px; color: var(--text-subdued); }
-.g-end > .btn-text { margin-top: calc(-1 * var(--space-1)); }
-.hero.done .deck, .hero.done .hero-title, .hero.done .score { display: none; }
-.hero.done .g-end { display: flex; }
 
-/* Waitlist popup: every "Join the waitlist" button opens this one dialog. Step 1 asks player or
-   developer (skipped by the "Join as a ..." links, which already say), step 2 takes the email.
-   Same surfaces as the rest of the page: the cobalt-edged panel, tx-paper choices, tx-accent button. */
-.wl { position: fixed; width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: var(--space-8) var(--space-6) var(--space-6); color: var(--text-base); text-align: center; overflow: auto; }
+/* Waitlist popup: every "Join the waitlist" button opens this one dialog: what players and developers
+   get, then the email. Same surfaces as the rest of the page: the cobalt-edged panel, display-font headings, tx-accent buttons. */
+.wl { position: fixed; width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: var(--space-8) var(--space-6) var(--space-6); color: var(--text-base); text-align: center; overflow: auto; }
 .wl::backdrop { background: color-mix(in srgb, var(--inverted) 55%, transparent); backdrop-filter: blur(3px); }
 .wl[open] { animation: wlIn .3s cubic-bezier(.16, 1, .3, 1); }
 @keyframes wlIn { from { opacity: 0; transform: translateY(16px) scale(.97); } }
 html:has(.wl[open]) { overflow: hidden; }
 .wl-step { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); }
 .wl-step[hidden] { display: none; }
-.wl h2 { font-size: var(--fs-h2); line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
+.wl h2 { font: 800 var(--fs-h2)/1.15 var(--font-display); letter-spacing: -.02em; color: var(--accent); }   /* same voice as the hero title and the group titles */
 .wl-q { color: var(--text-subdued); }
-.wl-choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); width: 100%; margin-top: var(--space-2); }
-.wl-choice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); padding: var(--space-5) var(--space-4); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); border-radius: var(--radius-md); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s ease-out, transform 33ms; }
-.wl-choice b { font-size: 18px; font-weight: 800; color: var(--accent-deep); }
-.wl-choice span { font-size: 14px; line-height: 1.35; color: var(--text-subdued); }
-.wl-choice:hover { border-color: var(--accent); transform: scale(1.03); }
-.wl-choice:focus-visible { outline: 3px solid var(--text-base); outline-offset: 2px; border-color: var(--accent); }
+.wl-info { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); width: 100%; }
+.wl-card { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4); border-radius: var(--radius-md); background: var(--bg-highlight); text-align: left; }   /* text only, not clickable */
+.wl-card b { font-size: 16px; font-weight: 800; color: var(--accent-deep); }
+.wl-card span { font-size: 14px; line-height: 1.4; color: var(--text-subdued); }
 .wl form { width: 100%; }
 .wl .wl-submit { width: 100%; }
 .wl .form-msg:empty { min-height: 0; }
 .wl-close { position: absolute; top: var(--space-3); right: var(--space-3); width: 36px; height: 36px; }
 .wl-close svg { width: 18px; height: 18px; }
 .wl-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }   /* honeypot: people never see it, bots fill it in */
-@media (max-width: 480px) { .wl-choices { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .wl-info { grid-template-columns: 1fr; } .wl { padding: 56px var(--space-4) var(--space-4); } }   /* phones: the X gets its own row above the title */
 .field { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); width: 100%; text-align: left; }
 .field-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-/* Field: the same pill-and-grain surface as .search, just without the icon. */
-.field-input { display: block; width: 100%; height: var(--control-lg); border-radius: var(--radius-md); }
+.field-input { display: block; width: 100%; height: var(--control-lg); border-radius: var(--radius-md); background: var(--paper); border: 1px solid color-mix(in srgb, var(--accent) 64%, transparent); }   /* plain paper with the panel's cobalt line, no grain */
 .field-input:has(input:focus-visible) { outline: 3px solid var(--text-base); outline-offset: 2px; }
 .field input { width: 100%; height: 100%; padding: 0 var(--space-5); border: 0; border-radius: inherit; background: transparent; color: var(--text-base); font: 400 16px/1 var(--font-sans); outline: none; }
 .field input::placeholder { color: var(--text-subdued); }
 .form-msg { min-height: 1.4em; margin: 0; font-size: 14px; }
 .form-msg[data-state="error"] { color: var(--negative); }
 .form-msg[data-state="info"] { color: var(--accent-deep); }
-/* Fine print under the popup's heading, swapped per type. Copy from the app's own waitlist pages
-   (templates/player_join.html, developer_join.html). */
-.join-note { margin: 0; font-size: 14px; color: var(--text-muted); }
 
 /* Sections: 70vh. Copy sits directly on the panel, no card behind it. */
 .band { padding: 48px var(--space-8); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-8) 64px; align-items: center; }
 .copy { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-5); }
 .copy h2 { font-size: var(--fs-h2); line-height: 1.2; font-weight: 700; letter-spacing: -.015em; text-wrap: balance; }
 .copy p:not(.eyebrow) { color: var(--text-subdued); max-width: 46ch; }
-.copy .btn-text { padding-left: 0; font-size: 16px; color: var(--accent); margin-top: var(--space-2); transform-origin: left center; }
-.copy .btn-text:hover { color: var(--accent); transform: scale(1.04); }   /* grows like the waitlist button; scales from the left so it stays aligned with the copy */
+.copy .btn-text, .dev-join { padding-left: 0; font-size: 16px; color: var(--accent); margin-top: var(--space-2); transform-origin: left center; }
+.copy .btn-text:hover, .dev-join:hover { color: var(--accent); transform: scale(1.04); }   /* grows like the waitlist button; scales from the left so it stays aligned with the copy */
 .facts { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3) var(--space-5); font-size: 18px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }   /* the four things we tell a developer, as headlines */
 .facts + p { margin-top: var(--space-3); }   /* same 32px under the bullets as above them */
 .facts li { position: relative; padding-left: 22px; }
@@ -300,38 +339,68 @@ html:has(.wl[open]) { overflow: hidden; }
 
 /* Statement: one big line of copy carrying the whole section, right after the hero. */
 
-/* Players: gift-card carousel. Same mechanics as /player/join (auto-advance, arrows, dots jump to a card),
-   drawn with the design system's neutral reward card: value and points first, brand as plain text. */
-.carousel { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); min-width: 0; }
-.car-stage { display: flex; align-items: center; gap: var(--space-3); width: 100%; }
-.viewport { flex: 1; min-width: 0; overflow: hidden; border-radius: var(--radius-md); margin-block: -12px; }   /* the slides pad 12px for the glow; pull it back so the card itself sets the panel spacing */
-.track { display: flex; transition: transform .45s cubic-bezier(.4, 0, .2, 1); }
-.slide { min-width: 100%; display: flex; justify-content: center; padding: 12px; }   /* room inside the viewport for the gift card's glow */
-.gift { width: min(100%, 480px); background: var(--bg-highlight); border-radius: var(--radius-md); border: 1px solid color-mix(in srgb, var(--accent) 64%, transparent); box-shadow: 0 0 8px 1px color-mix(in srgb, var(--accent) 55%, transparent); padding: 40px var(--space-5) 40px var(--space-6); display: grid; grid-template-columns: min-content minmax(0, 267px); gap: var(--space-5); align-items: center; justify-content: space-between; }   /* the card image gives way on narrow screens; the value never wraps */
-.gift-copy { align-self: stretch; display: flex; flex-direction: column; }
-.gift-copy .eyebrow { white-space: nowrap; }   /* the text column is as narrow as its widest unbreakable line, so the name wraps and the card image keeps its room */
-.gift-copy > div { margin: auto 0; }   /* the value sits centred in the space under the label */
-.gift-img { width: 100%; height: auto; border-radius: 12px; box-shadow: 0 10px 24px -12px rgba(34, 28, 23, .45); }
-.gift .val { font-size: 56px; line-height: 1; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }   /* the value always stays on one line */
-.gift .val.long { font-size: 40px; }   /* wordy values like "1 month" step down so they still fit */
-.gift .name { font-size: 14px; color: var(--text-subdued); margin-top: var(--space-1); }
-.dots { display: flex; gap: var(--space-2); }
-.car-foot { display: flex; align-items: center; }
-/* Wide screens: the card and the copy share the first row and centre on each other; the dots-and-note row sits under the card.
-   So the panel keeps the same 48px top and bottom padding as the others. */
-@media (min-width: 901px) {
-  #players { row-gap: var(--space-4); }
-  #players .carousel { display: contents; }
-  #players .car-stage { grid-column: 2; grid-row: 1; }
-  #players .car-foot { grid-column: 2; grid-row: 2; justify-self: center; }
-  #players .car-stage, #players .car-foot { translate: -32px 0; }   /* nudge the whole carousel towards the copy */
-  #players .copy { grid-column: 1; grid-row: 1; }
-}
+/* Players: a deck of gift cards. The live card in front, the previous one tilted away on one side and the next one tilted in
+   on the other, both dimmed; the rest wait hidden beyond them. Each card's place is data-d (-2..2, 0 = live) and CSS eases
+   between the places, so JS only renumbers. The deck bleeds off the panel edge (the panel clips it).
+   Phones: the deck on top, cards travel right to left, dots underneath, copy below.
+   Wide screens: copy left, the deck on the right travelling upwards, dots running down the live card */
+#players { overflow: hidden; }
+.gstage { --cw: min(62%, 320px); position: relative; display: flex; flex-direction: column; align-items: center; margin-inline: calc(-1 * var(--space-4)); padding-top: var(--space-6); touch-action: pan-y; }
+.gsizer { width: var(--cw); aspect-ratio: 8 / 5; }   /* holds the live card's space in the flow; the cards themselves are absolute */
+.gcard { position: absolute; top: var(--space-6); left: 50%; width: var(--cw); aspect-ratio: 8 / 5; border-radius: 12px; box-shadow: 0 10px 24px -12px rgba(34, 28, 23, .45);
+  --x: -50%; --y: 0%; --r: 0deg; --o: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: var(--o); z-index: 1;
+  transition: transform .7s cubic-bezier(.65, 0, .35, 1), opacity .7s cubic-bezier(.65, 0, .35, 1); }
+.gcard[data-d="0"] { z-index: 3; }
+.gcard[data-d="-1"] { --x: -138%; --y: 12%; --r: -14deg; --o: .5; z-index: 2; }
+.gcard[data-d="1"] { --x: 38%; --y: 12%; --r: 14deg; --o: .5; z-index: 2; }
+.gcard[data-d="-2"] { --x: -225%; --y: 24%; --r: -24deg; --o: 0; }
+.gcard[data-d="2"] { --x: 125%; --y: 24%; --r: 24deg; --o: 0; }
+.dots { position: relative; z-index: 4; display: flex; gap: var(--space-2); margin-top: var(--space-5); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bg-tinted); border: 0; padding: 0; cursor: pointer; }
 .dot.on { background: var(--text-base); }
+.dot[hidden] { display: none; }   /* only a window of five dots shows, around the live card */
+@media (min-width: 901px) {
+  #players .copy { grid-column: 1; grid-row: 1; }
+  #players .gstage { grid-column: 2; grid-row: 1; align-self: stretch; --cw: min(340px, 28vw); min-height: 440px; margin: -48px calc(-1 * var(--space-8)) -48px 0; padding: 0; }
+  #players .gsizer { display: none; }
+  #players .gstage { --at: 36%; }   /* where the live card's centre sits across its column: in towards the copy, so the panel doesn't open a gap between them */
+  .gcard { top: 50%; left: calc(var(--at) - var(--cw) / 2); --x: 0%; --y: -50%; }   /* the previous and next cards run off the top and bottom */
+  .gcard[data-d="-1"] { --x: 12%; --y: -152%; --r: 14deg; }
+  .gcard[data-d="1"] { --x: 12%; --y: 52%; --r: -14deg; }
+  .gcard[data-d="-2"] { --x: 22%; --y: -255%; --r: 24deg; }
+  .gcard[data-d="2"] { --x: 22%; --y: 155%; --r: -24deg; }
+  .dots { position: absolute; top: 50%; left: calc(var(--at) + var(--cw) / 2 + var(--space-5)); transform: translateY(-50%); flex-direction: column; margin: 0; }   /* just right of the live card */
+  .dot { background: color-mix(in srgb, var(--text-base) 22%, transparent); }
+}
 
 .dev-col { min-width: 0; }
 .band { container-type: inline-size; }
+/* Stacked band: the same panel, padding, headline and copy as the two-column bands, with the content in one column under
+   the copy. Every developers panel is a .band, so they all share one left edge, one headline size and one link style. */
+.band.stack { grid-template-columns: minmax(0, 1fr); align-items: start; row-gap: var(--space-6); }
+.band.stack > .dev-join { justify-self: start; margin-top: 0; }
+/* Developers: the emails panel's head, copy left and the megaphone right. Phones: the copy alone. */
+.stack-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-8); align-items: start; }
+.megaphone { width: 240px; height: auto; margin-right: var(--space-8); }
+.megaphone .mp-body { fill: var(--accent); }
+.megaphone .mp-dark { fill: var(--accent-deep); }
+.megaphone .mp-wave { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; }
+@media (max-width: 900px) { .stack-head { grid-template-columns: 1fr; } .megaphone { display: none; } }
+/* Developers: the emails timeline. A game's life left to right, a dot per email, one short line under each.
+   Phones: the same line runs down the left edge. */
+.timeline { --dot: 20px; --gap: var(--space-5); list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
+.timeline li { position: relative; padding-top: calc(var(--dot) + var(--space-4)); display: flex; flex-direction: column; gap: var(--space-1); }
+.timeline li::before { content: ""; position: absolute; top: 0; left: 0; z-index: 1; width: var(--dot); height: var(--dot); border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--bg-elevated); }
+.timeline li:not(:last-child)::after { content: ""; position: absolute; top: calc(var(--dot) / 2 - 1px); left: var(--dot); right: calc(-1 * var(--gap)); height: 2px; background: color-mix(in srgb, var(--accent) 40%, transparent); }
+.timeline b { font-size: 20px; line-height: 1.25; }
+.timeline span { color: var(--text-subdued); }
+@media (max-width: 900px) {
+  .timeline { grid-template-columns: 1fr; }
+  .timeline li { padding: 0 0 0 calc(var(--dot) + var(--space-4)); }
+  .timeline li::before { top: 2px; }
+  .timeline li:not(:last-child)::after { top: calc(var(--dot) + 2px); bottom: calc(-1 * var(--gap) - 2px); left: calc(var(--dot) / 2 - 1px); right: auto; width: 2px; height: auto; }
+}
+@media (max-width: 900px) { .band .timeline b, .band .ex b, .market .copy h3 { font-size: 16px; } }   /* phones: sub-headings stay smaller than the panel headline */
 .band .copy h2 { font-size: min(var(--fs-h2), calc((100cqi - 64px) * .0224)); }   /* one size for both panels' headlines: 5.6% of the developers' copy column (.8fr of 2fr, after the 64px gap), so their two lines, split at the <br>, always fit */
 /* Developers: the four capsules Jamie tested for Silly Suspects. Composed in Figma (Capsule Arts, Frame 25, 555 x 305) and locked
    to that frame: everything is sized in --u, one unit of the 555-wide frame, so the whole stage scales like a single image.
@@ -377,6 +446,22 @@ html:has(.wl[open]) { overflow: hidden; }
 .bar .track { height: .667em; border-radius: .333em; background: var(--bg-press); overflow: hidden; }
 .bar .track i { display: block; height: 100%; width: var(--w); background: var(--accent); }
 .bar b { color: var(--text-base); font-variant-numeric: tabular-nums; }
+/* Single-column widths: the frame scaled down puts the results at 4-10px, so the stage reflows instead: the winner full width,
+   the four results 2 x 2 at real text size, then the other three in a row. --u is rescaled so the rank squares stay legible. */
+@media (max-width: 900px) {
+  .dev-stage { aspect-ratio: auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-3) var(--space-2); --u: calc(min(100cqi, 600px) / 300); }
+  .dv, .dv.win { position: relative; left: auto; top: auto; width: auto; }   /* still the anchor for the rank square and the wash */
+  .tile { position: static; }
+  .dv.win { grid-column: 1 / -1; order: 0; }
+  .dv:not(.win) { grid-column: span 2; order: 2; }
+  .dv.dv-circus { order: 3; }   /* reads 2nd, 3rd, 4th left to right, as on desktop */
+  .dv.win img { box-shadow: 0 0 8px 1px color-mix(in srgb, var(--accent) 55%, transparent); }   /* glow only: the big drop shadow would fall across the results */
+  .wall { display: contents; }
+  .tile { grid-column: span 3; order: 1; font-size: 12px; }
+  .stat, .wall-l .stat { height: 100%; align-items: flex-start; text-align: left; white-space: normal; padding: var(--space-3); }
+  .stat .big { font-size: 2em; }
+  .bars { width: 100%; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: .4em .667em; }
+}
 @media (min-width: 901px) { #developers { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); } }   /* give the art side more room */
 @media (min-width: 901px) { .band { padding-left: calc(2 * var(--space-8)); } }   /* copy sits twice as far in from the panel edge as the other padding; headline sizes still fit (they read the panel width after padding) */
 
@@ -391,7 +476,6 @@ html:has(.wl[open]) { overflow: hidden; }
 
 .studios { padding: 48px var(--space-8); display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center; }
 .studios h2 { margin: 0; font-size: var(--fs-h2); line-height: 1.2; font-weight: 700; letter-spacing: -.015em; }
-.studios-more { margin: 0; color: var(--text-subdued); }
 /* FAQ: two native dropdowns, one per audience. No script. Narrower than the other panels: it sits inside the rules
    by the same distance the rules sit inside the panels (rule width minus that gap on each side). */
 .faq { width: calc(2 * min(100%, 1120px) - 100%); margin-inline: auto; padding: 48px var(--space-8); display: flex; flex-direction: column; align-items: center; gap: var(--space-5); }
@@ -406,6 +490,8 @@ html:has(.wl[open]) { overflow: hidden; }
 .faq dl { margin: 0; padding: 0 var(--space-6) var(--space-6); display: grid; gap: var(--space-4); }
 .faq dt { font-weight: 700; }
 .faq dd { margin: var(--space-1) 0 0; color: var(--text-subdued); }
+.faq dd ul { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-1); }
+.faq dd b { color: var(--text-base); }
 @media (max-width: 900px) { .faq { padding: var(--space-4); } .faq summary { padding: var(--space-4); } .faq dl { padding: 0 var(--space-4) var(--space-4); } }
 .logos { width: 100%; max-width: 880px; margin-top: var(--space-5); padding: 32px 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-6); align-items: center; }
 .logos img { display: block; height: 96px; width: auto; max-width: 100%; object-fit: contain; margin: 0 auto; }   /* same height for every logo, whatever its shape */
@@ -419,8 +505,6 @@ html:has(.wl[open]) { overflow: hidden; }
   .vs { text-align: center; }
   .topbar .links { display: none; }   /* phones: the logo and the waitlist button are what matter here */
   .topbar .logo { font-size: min(calc(var(--control-lg) / 1.61), 5.6vw); }   /* small phones: shrink so logo and button fit one row */
-  .car-stage .icon-btn { display: none; }   /* phones: swipe or use the dots */
-  .viewport { touch-action: pan-y; }
 }
 /* Phones (600px and under): a real mobile layout, not the desktop one shrunk.
    Hero: the two capsules stack top and bottom at full width, with OR between them, so the art is big enough to judge.
@@ -431,7 +515,6 @@ html:has(.wl[open]) { overflow: hidden; }
   .rule { margin-top: 24px; }
   .rule-line { margin-top: 40px; }
   .page > .rule + * { margin-top: 32px; }
-  .page > .group-title + * { margin-top: 16px; }
 
   .topbar { padding: var(--space-1) 0; }
   .topbar .logo { margin-left: var(--space-1); font-size: min(calc(var(--control-lg) / 1.61), 6.2vw); }
@@ -448,12 +531,9 @@ html:has(.wl[open]) { overflow: hidden; }
   .g-card.lose { animation-name: clash-lose-v; }
   .score { top: calc(var(--deck-top) + var(--hd) + 20px); }
   .score .num { font-size: 52px; }
-  .g-end { padding: 0 var(--space-4); }
 
   .band { padding: var(--space-5) var(--space-4); gap: var(--space-6); }
   .facts { grid-template-columns: 1fr; font-size: 17px; }
-  .gift { padding: var(--space-6) var(--space-4); gap: var(--space-3); }
-  .gift .val { font-size: 44px; } .gift .val.long { font-size: 30px; }
   .dots { gap: 6px; flex-wrap: wrap; justify-content: center; }
 
   .finale { min-height: 60svh; padding: var(--space-8) var(--space-5); }
@@ -473,6 +553,7 @@ html:has(.wl[open]) { overflow: hidden; }
   .studios { padding: var(--space-8) var(--space-4); }
   .logos { gap: var(--space-4); padding: var(--space-4) 0; }
   .logos img { height: 64px; }
+
   .faq { width: 100%; }
 
   .float-join { left: var(--space-4); right: var(--space-4); bottom: var(--space-4); }
@@ -482,8 +563,8 @@ html:has(.wl[open]) { overflow: hidden; }
 @keyframes clash-lose-v { 0% { transform: none; opacity: 1; } 20% { transform: translateY(calc(var(--dir) * -4%)); } 45% { transform: translateY(calc(var(--dir) * 9%)); opacity: 1; } 100% { transform: translateY(calc(var(--dir) * -18%)) rotate(calc(var(--dir) * -3deg)) scale(.86); opacity: .25; } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  * { transition: none !important; animation: none !important; } .track { transition: none; }
-  .btn:hover, .icon-btn:hover, .float-join.on:hover, .copy .btn-text:hover, .wl-choice:hover { transform: none; }
+  * { transition: none !important; animation: none !important; }
+  .btn:hover, .icon-btn:hover, .float-join.on:hover, .copy .btn-text:hover { transform: none; }
 }
 </style>
 </head>
@@ -510,14 +591,14 @@ html:has(.wl[open]) { overflow: hidden; }
   <section class="fold">
     <div class="fold-bg" aria-hidden="true"></div>
     <header class="topbar">
-      <a class="logo" href="#" aria-label="Key Art Clarity"><svg viewBox="0 0 48.5 35.2" aria-hidden="true" focusable="false"><use href="#logo-mark"/></svg><span class="logo-words" aria-hidden="true"><span>Key Art</span><span>Clarity</span></span></a>
+      <a class="logo" href="/" aria-label="Key Art Clarity"><svg viewBox="0 0 48.5 35.2" aria-hidden="true" focusable="false"><use href="#logo-mark"/></svg><span class="logo-words" aria-hidden="true"><span>Key Art</span><span>Clarity</span></span></a>
       <span class="grow"></span>
-      <span class="links"><a class="btn btn-text" href="#players" data-aud="players">Players</a><a class="btn btn-text" href="#developers" data-aud="developers">Developers</a></span>
+      <span class="links"><a class="btn btn-text" href="/players">I'm a player</a><a class="btn btn-text" href="/developers">I'm a developer</a></span>
       <a class="btn btn-lg btn-primary tx tx-accent" href="#wall" data-join>Join the waitlist</a>
     </header>
 
     <div class="hero" id="hero">
-      <h1 class="hero-title">Which image catches your eye?</h1>
+      <h1 class="hero-title">Which game would you play?</h1>
       <!-- Deck: three matches in one box. The live one is in focus; the next two wait below the score, clear of it. Only the live one can be clicked. -->
       <div class="deck" id="deck">
         <div class="match first" data-d="0"><div class="slot"><button type="button" class="g-card" aria-label="Pick the left Key Asset"><span class="cap-art"><img class="art" alt="" src="art/main_3185520.jpg"><i class="cap-bg-glow"></i><i class="cap-glow cap-glow-1"></i><i class="cap-glow cap-glow-2"></i></span></button></div><span class="vs-clash" aria-hidden="true"><span class="vs-label">OR</span></span><div class="slot"><button type="button" class="g-card" aria-label="Pick the right Key Asset"><span class="cap-art"><img class="art" alt="" src="art/main_391670.jpg"><i class="cap-bg-glow"></i><i class="cap-glow cap-glow-1"></i><i class="cap-glow cap-glow-2"></i></span></button></div></div>
@@ -529,37 +610,24 @@ html:has(.wl[open]) { overflow: hidden; }
         <div class="score-row"><span class="num" id="score">105</span><span class="eyebrow">XP</span></div>
         <span class="mult" id="mult" aria-label="Multiplier">x1.0</span>
         <span class="mult-pop" id="multPop" aria-hidden="true"><b></b><i>Multiplier up</i></span>
+        <a class="nudge" id="nudge" href="#wall" data-join aria-live="polite">To keep earning XP, join the waitlist</a>
       </div>
 
 
-      <!-- Match 5: prompt to join the waitlist. Steam linking and the email-verify bonus exist in
-           the app (db.py: SIGNUP_BONUS +300, EMAIL_BONUS +200) but aren't live yet, so the only ask
-           here is the waitlist email — nothing about rewards we can't actually give out yet. -->
-      <div class="g-end" id="gend">
-        <h2>Want in early?</h2>
-        <p class="g-end-sub">It's free, no spam.</p>
-        <a class="btn btn-lg btn-primary tx tx-accent" href="#wall" data-join>Join the waitlist</a>
-      </div>
     </div>
   </section>
 
   <!-- data-aud: shown on / and on that audience's page only (see the head script). -->
   <hr class="rule" data-aud="players">
 
-  <h2 class="group-title" data-aud="players">For the players</h2>
-
-  <!-- PLAYERS: copy left, carousel right, so the copy lines up with the developers panel. -->
+  <!-- PLAYERS: copy left, gift-card deck right (deck on top on phones), so the copy lines up with the developers panel. -->
   <section class="panel band" id="players" data-aud="players">
-    <div class="carousel" id="car">
-      <div class="car-stage">
-        <button class="icon-btn" id="prev" aria-label="Previous gift card"><svg><use href="#i-prev"/></svg></button>
-        <div class="viewport"><div class="track" id="cardTrack"></div></div>
-        <button class="icon-btn" id="next" aria-label="Next gift card"><svg><use href="#i-next"/></svg></button>
-      </div>
-      <div class="car-foot"><div class="dots" id="dots"></div></div>
+    <div class="gstage" id="car">
+      <div class="gsizer"></div>
+      <div class="dots" id="dots"></div>
     </div>
     <div class="copy">
-      <h2>Pick what catches your eye. Earn rewards.</h2>
+      <h2>Pick what catches your eye. Earn rewards</h2>
       <p>See two images from upcoming games. Pick the one you like best. That's it.</p>
       <ul class="facts">
         <li>Earn XP for every pick</li>
@@ -577,19 +645,18 @@ html:has(.wl[open]) { overflow: hidden; }
   <section class="panel finale" id="wall" data-aud="players">
     <div class="wall-bg" id="wallBg" aria-hidden="true"></div>
     <div class="copy-c">
-      <h2>Hundreds of upcoming games are waiting for your pick.</h2>
+      <h2>Hundreds of upcoming games want to know what you think</h2>
       <a class="btn btn-lg btn-primary tx tx-accent" href="#wall" data-join>Join the waitlist</a>
     </div>
   </section>
 
   <hr class="rule" data-aud="developers">
 
-  <h2 class="group-title" data-aud="developers">For the developers</h2>
 
   <!-- DEVELOPERS: copy left, four versions right. -->
   <section class="panel band" id="developers" data-aud="developers">
     <div class="copy">
-      <h2>Know which Key Asset performs best<br>before spending on marketing.</h2>
+      <h2>Know which Key Asset performs best<br>before spending on marketing</h2>
       <p>Your Key Asset versions go head to head in front of players who play your genre. You see which one performs best, and why.</p>
       <ul class="facts">
         <li>Click-through rate (CTR)</li>
@@ -598,24 +665,114 @@ html:has(.wl[open]) { overflow: hidden; }
         <li>Genre benchmark</li>
         <li>Decision speed</li>
       </ul>
-      <p>No AI predictions. No subscriptions.<br>Every result comes from real players, matched to your genre.</p>
+      <p>No AI predictions<br>Every result comes from real players, matched to your genre</p>
       <a class="btn btn-text" href="#wall" data-join="developer">Join as a developer &rarr;</a>
     </div>
     <div class="dev-col"><div class="dev-stage" id="devStage" aria-hidden="true"></div></div>
+  </section>
+
+  <!-- MARKET: why it matters now (developers only). Chart data: GaugeDB annual totals, read 27 Dec 2026; 2027 projected = 36,027 x 1.70 (2026's growth) = 61,246, shown as ~60,000. -->
+  <hr class="rule only-developers">
+  <section class="panel band market only-developers" id="market">
+    <div class="copy">
+      <h2>36,000 games launched on Steam in 2026</h2>
+      <p>That's almost 100 a day, and 70% more than in 2025. In a crowd this big, your capsule gets a moment to earn the click.</p>
+      <h3>Testing on social media is a lottery</h3>
+      <ul class="facts facts-1">
+        <li>The algorithm decides who sees your post, if anyone sees it at all</li>
+        <li>Feedback comes from whoever turns up, not from the players who would buy your game</li>
+        <li>Five "looks great!" comments from the wrong crowd tell you nothing</li>
+      </ul>
+      <a class="btn btn-text dev-join" href="#wall" data-join="developer">Join as a developer &rarr;</a>
+    </div>
+    <figure class="chart">
+      <figcaption>Games released on Steam each year</figcaption>
+      <div class="plot">
+        <span class="gl" style="bottom: calc((100% - 22px) * 20000 / 68000 + 22px)">20k</span>
+        <span class="gl" style="bottom: calc((100% - 22px) * 40000 / 68000 + 22px)">40k</span>
+        <span class="gl" style="bottom: calc((100% - 22px) * 60000 / 68000 + 22px)">60k</span>
+          <div class="bar-col"><span class="yb" style="--v:1705" tabindex="0" aria-label="2014: 1,705 games" data-tip="1,705 games"></span><span class="yr">2014</span></div>
+          <div class="bar-col"><span class="yb" style="--v:2822" tabindex="0" aria-label="2015: 2,822 games" data-tip="2,822 games"></span><span class="yr">2015</span></div>
+          <div class="bar-col"><span class="yb" style="--v:4651" tabindex="0" aria-label="2016: 4,651 games" data-tip="4,651 games"></span><span class="yr">2016</span></div>
+          <div class="bar-col"><span class="yb" style="--v:6920" tabindex="0" aria-label="2017: 6,920 games" data-tip="6,920 games"></span><span class="yr">2017</span></div>
+          <div class="bar-col"><span class="yb" style="--v:8871" tabindex="0" aria-label="2018: 8,871 games" data-tip="8,871 games"></span><span class="yr">2018</span></div>
+          <div class="bar-col"><span class="yb" style="--v:8055" tabindex="0" aria-label="2019: 8,055 games" data-tip="8,055 games"></span><span class="yr">2019</span></div>
+          <div class="bar-col"><span class="yb" style="--v:9623" tabindex="0" aria-label="2020: 9,623 games" data-tip="9,623 games"></span><span class="yr">2020</span></div>
+          <div class="bar-col"><span class="yb" style="--v:11221" tabindex="0" aria-label="2021: 11,221 games" data-tip="11,221 games"></span><span class="yr">2021</span></div>
+          <div class="bar-col"><span class="yb" style="--v:12200" tabindex="0" aria-label="2022: 12,200 games" data-tip="12,200 games"></span><span class="yr">2022</span></div>
+          <div class="bar-col"><span class="yb" style="--v:14011" tabindex="0" aria-label="2023: 14,011 games" data-tip="14,011 games"></span><span class="yr">2023</span></div>
+          <div class="bar-col"><span class="yb" style="--v:18409" tabindex="0" aria-label="2024: 18,409 games" data-tip="18,409 games"></span><span class="yr">2024</span></div>
+          <div class="bar-col"><span class="yb" style="--v:21136" tabindex="0" aria-label="2025: 21,136 games" data-tip="21,136 games"></span><span class="yr">2025</span></div>
+          <div class="bar-col"><span class="yb yb-now" style="--v:36027" tabindex="0" aria-label="2026: 36,027 games" data-tip="36,027 games"></span><span class="yr">2026</span></div>
+          <div class="bar-col"><span class="yb yb-proj" style="--v:60000" tabindex="0" aria-label="2027: about 60,000 games, projected" data-tip="Projected: about 60,000"></span><span class="yr yr-proj">2027</span></div>
+      </div>
+      <span class="src">Source: GaugeDB. Games only, no DLC, demos or software. 2027 (hatched) is our projection if 2026's 70% jump repeats.</span>
+    </figure>
+  </section>
+
+  <!-- REACH: who sees your capsule (developers only). Tags are each game's top Steam tags. -->
+  <hr class="rule only-developers">
+  <section class="panel band stack only-developers" id="reach">
+    <div class="copy">
+      <h2>We put your capsule in front of the players who would buy your game</h2>
+      <p>Players sign in with Steam, so we know what they actually play. Your assets only go head to head in front of players whose libraries match your game's genre, theme and style.</p>
+    </div>
+    <div class="ex-grid">
+      <figure class="ex">
+        <img class="art" src="art/examples/lies_of_p.jpg" alt="Lies of P Steam capsule" loading="lazy">
+        <figcaption><b>Lies of P</b><span class="lbl">Shown to players of</span><span class="chips"><i>Souls-like</i><i>Dark Fantasy</i><i>Action RPG</i></span><span class="eg">Think Elden Ring and Sekiro players</span></figcaption>
+      </figure>
+      <figure class="ex">
+        <img class="art" src="art/examples/dave_the_diver.jpg" alt="Dave the Diver Steam capsule" loading="lazy">
+        <figcaption><b>Dave the Diver</b><span class="lbl">Shown to players of</span><span class="chips"><i>Pixel Graphics</i><i>Management</i><i>Relaxing</i></span><span class="eg">Think Stardew Valley and Moonlighter players</span></figcaption>
+      </figure>
+      <figure class="ex">
+        <img class="art" src="art/examples/satisfactory.jpg" alt="Satisfactory Steam capsule" loading="lazy">
+        <figcaption><b>Satisfactory</b><span class="lbl">Shown to players of</span><span class="chips"><i>Base Building</i><i>Automation</i><i>Co-op</i></span><span class="eg">Think Factorio and Valheim players</span></figcaption>
+      </figure>
+    </div>
+    <a class="btn btn-text dev-join" href="#wall" data-join="developer">Join as a developer &rarr;</a>
+  </section>
+
+  <!-- REACH AGAIN: the players who saw your capsule hear about your game (developers only). -->
+  <hr class="rule only-developers">
+  <section class="panel band stack only-developers" id="notify">
+    <div class="stack-head">
+      <div class="copy">
+        <h2>Everyone who saw your capsule hears about your game</h2>
+        <p>Every player who saw your Key Assets on Key Art Clarity gets an email from us at each of these moments, with a link straight to your Steam page.</p>
+      </div>
+      <svg class="megaphone" viewBox="0 0 240 170" aria-hidden="true" focusable="false">
+        <path class="mp-dark" d="M70 104 l14 44 a8 8 0 0 0 10 5 l10 -3 a8 8 0 0 0 5 -10 l-11 -36 z"/>
+        <rect class="mp-dark" x="22" y="62" width="34" height="48" rx="10"/>
+        <path class="mp-body" d="M50 60 L140 22 V150 L50 112 Z"/>
+        <ellipse class="mp-dark" cx="140" cy="86" rx="12" ry="64"/>
+        <path class="mp-wave" d="M172 64 q14 22 0 44"/>
+        <path class="mp-wave" d="M192 48 q24 38 0 76" opacity=".7"/>
+        <path class="mp-wave" d="M212 32 q34 54 0 108" opacity=".4"/>
+      </svg>
+    </div>
+    <ol class="timeline">
+      <li><b>Store page live</b><span>Players get a link to wishlist it<br>More wishlists before launch</span></li>
+      <li><b>Launch day</b><span>Players get a link to buy it<br>Day-one sales from players who already know your art</span></li>
+      <li><b>Big update</b><span>Players hear what's new<br>A reason to come back, or to finally buy</span></li>
+      <li><b>On sale</b><span>Players hear about the discount<br>Interested players, told at the right time</span></li>
+    </ol>
+    <a class="btn btn-text dev-join" href="#wall" data-join="developer">Join as a developer &rarr;</a>
   </section>
 
   <hr class="rule" data-aud="developers">
 
   <!-- STUDIOS: who is already here. A static grid, everything visible at once. -->
   <section class="panel studios" id="studios" data-aud="developers">
-    <h2>Who is actually using Key Art Clarity</h2>
+    <h2>Studios and publishers using Key Art Clarity</h2>
     <div class="logos">   <!-- real studio logos, kept in art/studios -->
       <img src="art/studios/classy_games.png" alt="Classy Games">
       <img src="art/studios/dafluffs_games.png" alt="DaFluffs Games">
       <img src="art/studios/fitnot_games.png" alt="FitNot Games">
       <img src="art/studios/sheba_joy.png" alt="Sheba Joy Games">
+      <img src="art/studios/hyena_hon.png" alt="Hyena Hon">
     </div>
-    <p class="studios-more">And hundreds more of publishers, PR agencies, studios and indies!</p>
     <a class="btn btn-lg btn-primary tx tx-accent" href="#wall" data-join>Join the waitlist</a>
   </section>
 
@@ -627,22 +784,36 @@ html:has(.wl[open]) { overflow: hidden; }
     <details data-aud="players">
       <summary>For players<svg aria-hidden="true"><use href="#i-next"/></svg></summary>
       <dl>
-        <div><dt>Is it free?</dt><dd>Yes. Joining and voting are free, always.</dd></div>
-        <div><dt>How do I earn rewards?</dt><dd>Every vote earns XP, and your multiplier grows the more you vote. Spend XP on gift cards, game keys and beta invites.</dd></div>
-        <div><dt>What do I actually do?</dt><dd>You see two Key Assets for upcoming games and pick the one that catches your eye. That's it.</dd></div>
-        <div><dt>When can I start?</dt><dd>Join the waitlist and we'll email you the moment your spot opens.</dd></div>
+        <div><dt>Is it free?</dt><dd>Yes. Always.</dd></div>
+        <div><dt>What do I do?</dt><dd>Pick the Key Asset that catches your eye.</dd></div>
+        <div><dt>How do I earn rewards?</dt><dd>Every pick earns XP. Spend it on gift cards, game keys and beta invites.</dd></div>
+        <div><dt>What games will I see?</dt><dd>Upcoming games, before they're out.</dd></div>
+        <div><dt>When can I start?</dt><dd>Join the waitlist. We'll email you when your spot opens.</dd></div>
       </dl>
     </details>
     <details data-aud="developers">
       <summary>For developers<svg aria-hidden="true"><use href="#i-next"/></svg></summary>
       <dl>
-        <div><dt>Is this another SaaS subscription?</dt><dd>No, and it never will be. Right now it's 100% free. In the future, testing a Key Asset will cost a small one-off fee. No subscription, ever.</dd></div>
-        <div><dt>How does testing work?</dt><dd>Upload your Key Asset versions. Players who like your genre pick between them, head to head, and you see which one wins.</dd></div>
-        <div><dt>What results do I get?</dt><dd>Click-through rate for each version, how sure we are, how fast players decide, which player groups it wins with, and where it ranks in your genre.</dd></div>
-        <div><dt>Who are the players?</dt><dd>Real players who signed up to vote, matched to your game's genre.</dd></div>
-        <div><dt>Can I offer rewards to players?</dt><dd>Yes. Game keys and beta invites from studios are some of our most popular rewards.</dd></div>
+        <div><dt>What assets can I test?</dt><dd>Steam capsules for now. We're working on trailers, character art, screenshots and more.</dd></div>
+        <div><dt>How does testing work?</dt><dd>Upload your versions. Players who play games like yours pick between them, head to head. You see which one wins.</dd></div>
+        <div><dt>Are the players real?</dt><dd>Yes. Every player signs in with their Steam account. That's how we know each vote comes from a real person, not a bot.</dd></div>
+        <div><dt>How do you match players to my game?</dt><dd>We use each player's Steam profile to understand what kind of player they are. Your assets are only shown to players who play games like yours.</dd></div>
+        <div><dt>What results do I get?</dt><dd>
+          <ul>
+            <li><b>Click-through rate (CTR):</b> how often it's picked when shown</li>
+            <li><b>Head-to-head ranking:</b> your versions, 1st to last</li>
+            <li><b>Audience breakdown:</b> CTR by player genre</li>
+            <li><b>Genre benchmark:</b> how it ranks in your genre</li>
+            <li><b>Decision speed:</b> how fast players pick it</li>
+          </ul></dd></div>
+        <div><dt>Can I see player data?</dt><dd>No. Developers never get access to any player data: no names, emails or Steam profiles. You only see the results for your own assets.</dd></div>
+        <div><dt>What emails do players get about my game?</dt><dd>One when your store page goes live, one on launch day, one after a big update and one when your game is on sale. Each links straight to your Steam page.</dd></div>
+        <div><dt>Is it a subscription?</dt><dd>No. Free for now, then a small one-off fee per test. Never a subscription.</dd></div>
+        <div><dt>Can I offer rewards?</dt><dd>Yes. Game keys and beta invites.</dd></div>
+        <div><dt>When can I start?</dt><dd>Join the waitlist. We'll email you when onboarding opens for your studio.</dd></div>
       </dl>
     </details>
+    <a class="btn btn-text dev-join only-developers" href="#wall" data-join="developer">Join as a developer &rarr;</a>
   </section>
 
   <hr class="rule">   <!-- closing rule: a little room to scroll past the last panel -->
@@ -656,26 +827,19 @@ html:has(.wl[open]) { overflow: hidden; }
 <dialog class="wl panel" id="waitlist" aria-labelledby="wlTitle">
   <button type="button" class="icon-btn wl-close" data-wl-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 
-  <div class="wl-step" data-step="type">
+  <form class="wl-step" data-step="email" novalidate>
     <h2 id="wlTitle">Join the waitlist</h2>
-    <p class="wl-q">Are you a player or a developer?</p>
-    <div class="wl-choices">
-      <button type="button" class="wl-choice tx tx-paper" data-type="player"><b>Player</b><span>Pick what catches your eye. Earn rewards.</span></button>
-      <button type="button" class="wl-choice tx tx-paper" data-type="developer"><b>Developer</b><span>Know which Key Asset performs best.</span></button>
+    <div class="wl-info">
+      <div class="wl-card" data-aud="players"><b>Players</b><span>Pick what catches your eye and earn XP for gift cards, game keys and more</span></div>
+      <div class="wl-card only-developers"><b>Developers</b><span>Know which Key Asset performs best before you spend on marketing</span></div>
     </div>
-  </div>
-
-  <form class="wl-step" data-step="email" novalidate hidden>
-    <h2>Join as a <span data-wl-type>player</span></h2>
-    <p class="join-note" data-wl-note></p>
     <input class="wl-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     <label class="field">
       <span class="field-label">Email</span>
-      <span class="field-input tx tx-paper"><input type="email" name="email" placeholder="you@example.com" autocomplete="email" maxlength="255" required></span>
+      <span class="field-input"><input type="email" name="email" placeholder="you@example.com" autocomplete="email" maxlength="255" required></span>
     </label>
     <button type="submit" class="btn btn-lg btn-primary tx tx-accent wl-submit">Join the waitlist</button>
     <p class="form-msg" aria-live="polite"></p>
-    <button type="button" class="btn btn-text" data-wl-back>&larr; Back</button>
   </form>
 
   <div class="wl-step" data-step="done" hidden>
@@ -692,22 +856,36 @@ html:has(.wl[open]) { overflow: hidden; }
 function artUrl(n) { return 'art/' + n; }
 // Preset from game_profiles_db.matchups #180, #156, #194, #59, #145 (mediaIDs 3550/3602, 3480/3636, 3510/3564, 3350/3373, 3534/3638): 10 distinct images.
 var HERO = ["main_3185520.jpg", "main_391670.jpg", "main_4887250.jpg", "main_2252000.jpg", "main_3488670.jpg", "main_4887350.jpg", "main_2319410.jpg", "main_1543610.jpg", "main_4062790.jpg", "main_4555010.jpg"];   // 2 per match, 5 matches
+var HERO_P = ["main_1001520.jpg", "main_1730600.jpg", "main_2195450.jpg", "main_2217040.jpg", "main_2326200.jpg", "main_2398100.jpg", "main_2771630.jpg", "main_3120770.jpg", "main_3174440.jpg", "main_3298140.jpg"];   // /players: five more matches, none repeated from HERO
 var DEV  = ["silly_suspects_v1.jpg", "silly_suspects_v4.jpg", "silly_suspects_v2.jpg", "silly_suspects_v3.jpg"];   // four versions of one game's capsule (Silly Suspects, 800px JPGs of the 1232 x 706 originals in art/silly_suspects_src); [0] = the winner, then the right, left and middle slots, so the row reads v2, v3, v4
 var WALL = ["main_1001520.jpg", "main_1730600.jpg", "main_2195450.jpg", "main_2217040.jpg", "main_2326200.jpg", "main_2398100.jpg", "main_2771630.jpg", "main_3120770.jpg", "main_3174440.jpg", "main_3298140.jpg", "main_3338240.jpg", "main_3474620.jpg", "main_3593620.jpg", "main_4062790.jpg", "main_4240600.jpg", "main_4598970.jpg", "main_4600800.jpg", "main_4647110.jpg", "main_4690740.jpg", "main_4692380.jpg", "main_4697010.jpg", "main_4698730.jpg", "main_4825820.jpg", "main_4958620.jpg", "main_5070330.jpg", "main_5079330.jpg", "main_5086800.jpg", "main_5222780.jpg", "main_581150.jpg", "main_746530.jpg", "main_876240.jpg", "main_3664750.jpg", "main_1111150.jpg", "main_2826260.jpg"];
 
-/* Hero mini-game. Pick a capsule, score bumps, the next matches step up from behind, match 5 asks for the waitlist.
-   The player never sees how many matches there are: no dots, no counter. */
+/* Hero mini-game. Pick a capsule, score bumps, the next matches step up from behind.
+   XP: 5 paid picks on /, 5 more on /players, one score across both (saved in the browser). The 5th paid pick on a page
+   opens the waitlist popup. After that the battles keep going but pay nothing, and every pick shows "join to keep earning"
+   over the score. The player never sees how many matches there are: no dots, no counter. */
 (function () {
-  var MAX = 5;
+  var EARN = 5;   // paid picks per page
+  var PAGE = document.documentElement.classList.contains('aud-players') ? 'players' : 'home';
+  var POOL = PAGE === 'players' ? HERO_P : HERO, MORE = HERO.concat(HERO_P, WALL);   // the page's own 5 matches, then everything
   var hero = document.getElementById('hero'), deck = document.getElementById('deck');
   // The deck is three fixed elements. `order` says who is live, next and after; data-d on each one is what CSS reads.
   var order = [].slice.call(document.querySelectorAll('.deck .match'));
   var scoreEl = document.getElementById('score');
-  var score = parseInt(scoreEl.textContent, 10), n = 0, busy = false;
-  // Multiplier, same rule as db.py: a vote pays round(10 x multiplier), and every 10 votes adds 0.1x.
-  // The demo starts a few votes in (sample state) so a visitor sees a tier-up inside their five free votes.
-  var BASE = 10, votes = 8;
-  function multFor(v) { return Math.round((1 + Math.floor(v / 10) * 0.1) * 10) / 10; }
+  var KEY = 'kac-demo', st = { score: parseInt(scoreEl.textContent, 10), votes: 0, home: 0, players: 0 };
+  try { var saved = JSON.parse(localStorage.getItem(KEY)); if (saved) for (var k in st) if (typeof saved[k] === 'number') st[k] = saved[k]; } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }   // private browsing may refuse: the game still plays
+  var score = st.score, n = 0, busy = false;
+  scoreEl.textContent = score;
+  var nudgeEl = document.getElementById('nudge'), nudgeT;
+  function nudge() {
+    nudgeEl.classList.remove('on'); void nudgeEl.offsetWidth; nudgeEl.classList.add('on');
+    clearTimeout(nudgeT); nudgeT = setTimeout(function () { nudgeEl.classList.remove('on'); }, 3200);
+  }
+  // Multiplier: a pick pays round(10 x multiplier). The app adds 0.1x every 10 votes (db.py); the demo
+  // speeds that up to every 2 picks so the five picks show growth: x1.0, x1.1 at pick 2, x1.2 at pick 4.
+  var BASE = 10, TIER = 2, votes = st.votes;
+  function multFor(v) { return Math.round((1 + Math.floor(v / TIER) * 0.1) * 10) / 10; }
   var multEl = document.getElementById('mult'), popEl = document.getElementById('multPop'), row = document.querySelector('.score-row');
   var css = getComputedStyle(document.documentElement), tone = function (v) { return css.getPropertyValue(v).trim(); };
   var G = typeof gsap !== 'undefined', still = matchMedia('(prefers-reduced-motion: reduce)').matches, MOVE = G && !still;
@@ -744,7 +922,7 @@ var WALL = ["main_1001520.jpg", "main_1730600.jpg", "main_2195450.jpg", "main_22
       .fromTo(popEl, { opacity: 0, y: -8, scale: 0.92 }, { opacity: 1, y: 6, scale: 1, duration: 0.45, ease: 'power3.out' })
       .to(popEl, { opacity: 0, y: 40, duration: 1.1, ease: 'power2.in' }, 1.2);
   }
-  function at(m, side) { return HERO[((m % 5) * 2 + side) % HERO.length]; }
+  function at(m, side) { return m < 5 ? POOL[m * 2 + side] : MORE[((m - 5) * 2 + side) % MORE.length]; }
   function cardsOf(m) { return m.querySelectorAll('.g-card'); }
   function paint(m, idx) {
     var im = m.querySelectorAll('img.art');
@@ -772,60 +950,69 @@ var WALL = ["main_1001520.jpg", "main_1730600.jpg", "main_2195450.jpg", "main_22
   function vote(i) {
     if (busy) return; busy = true;
     var live = order[0], cs = cardsOf(live);
-    var before = multFor(votes), gain = Math.round(BASE * before);
-    votes += 1; score += gain;
-    showGain(gain, cs[i], function () { showScore(score); });
-    var after = multFor(votes);
-    if (after > before) tierUp(after);
+    var paid = st[PAGE] < EARN;
+    if (paid) {
+      var before = multFor(votes), gain = Math.round(BASE * before);
+      votes += 1; score += gain;
+      st[PAGE] += 1; st.score = score; st.votes = votes; save();
+      showGain(gain, cs[i], function () { showScore(score); });
+      var after = multFor(votes);
+      if (after > before) tierUp(after);
+    } else nudge();
     cs[i].classList.add('win'); cs[i].setAttribute('aria-pressed', 'true'); cs[1 - i].classList.add('lose');
     live.classList.add('hit'); deck.classList.remove('hit'); void deck.offsetWidth; deck.classList.add('hit');
     n += 1;
-    if (n >= MAX) {
-      setTimeout(function () { hero.classList.add('done'); }, 800);
-      return;
-    }
-    setTimeout(advance, 700);
+    setTimeout(function () {
+      advance();
+      // The page's last paid pick opens the waitlist popup over the next match, once. Closing it carries on the game.
+      if (paid && st[PAGE] === EARN) document.querySelector('.topbar [data-join]').click();
+    }, 700);
   }
   order.forEach(function (m) { Array.prototype.forEach.call(cardsOf(m), function (c, i) { c.addEventListener('click', function () { if (m === order[0]) vote(i); }); }); });
 })();
 
-/* Players: gift-card carousel. Mechanics as /player/join: auto-advance, arrows, dots jump to a card.
+/* Players: gift-card deck. Auto-advances, pauses on hover or touch; swipe or a dot jumps to a card.
    Cards follow the reward template. Points and names come from the REWARDS catalogue in app.py (display only). */
 (function () {
-  var GIFTS = [   // [value, name, card image in art/gift]. 01-08 copied from static/gift_cards; 09-20 drawn for the landing page in the same template.
-    ['1 game', 'Key for a game you voted on', '09_game-key.svg'], ['Beta', 'Exclusive beta invite', '10_beta-invite.svg'],
-    ['$50', 'Steam gift card', '01_steam-wallet-50.svg'], ['$50', 'Amazon gift card', '02_amazon-50.svg'], ['$50', 'PlayStation Store', '03_playstation-store-50.svg'],
-    ['3 months', 'Xbox Game Pass', '04_xbox-game-pass-3mo.svg'], ['$50', 'Nintendo eShop', '05_nintendo-eshop-50.svg'], ['$50', 'Epic Games', '06_epic-games-50.svg'],
-    ['3 months', 'Discord Nitro', '07_discord-nitro-3mo.svg'], ['$50', 'PayPal cash', '08_paypal-cash-50.svg'],
-    ['$50', 'Roblox gift card', '11_roblox-50.svg'], ['$50', 'Fortnite V-Bucks', '12_fortnite-vbucks-50.svg'], ['$50', 'Riot Points (Valorant, League)', '13_riot-points-50.svg'],
-    ['$50', 'App Store gift card', '14_app-store-50.svg'], ['$50', 'Google Play gift card', '15_google-play-50.svg'], ['$50', 'GOG gift card', '16_gog-50.svg'],
-    ['$50', 'Humble Bundle credit', '17_humble-50.svg'], ['3 months', 'EA Play', '18_ea-play-3mo.svg'], ['3 months', 'Ubisoft+', '19_ubisoft-plus-3mo.svg'],
-    ['$50', 'Twitch gift card', '20_twitch-50.svg']
+  var GIFTS = [   // [value, name, card image in art/gift]. 09-10 are our own rewards; the rest are brands in Tremendous's US catalogue
+                  // (api.tremendous.com/catalog-file.csv, checked 27 Dec 2026). Steam is NOT in that file yet: confirm with Tremendous before launch.
+    ['1 game', 'Key for a game you picked', '09_game-key.svg'], ['Beta', 'Exclusive beta invite', '10_beta-invite.svg'],
+    ['$50', 'Steam gift card', '01_steam-wallet-50.svg'], ['$50', 'PlayStation Store', '03_playstation-store-50.svg'], ['$50', 'Xbox gift card', '21_xbox-50.svg'],
+    ['$50', 'Nintendo eShop', '05_nintendo-eshop-50.svg'], ['$50', 'Uber Eats', '25_uber-eats-50.svg'], ['$50', 'Roblox gift card', '11_roblox-50.svg'],
+    ['$50', 'Amazon gift card', '02_amazon-50.svg'], ['$50', 'Fortnite V-Bucks', '12_fortnite-vbucks-50.svg'], ['$25', 'Starbucks', '27_starbucks-25.svg'],
+    ['$50', 'Razer Gold', '23_razer-gold-50.svg'], ['$50', 'Hulu', '29_hulu-50.svg'], ['$50', 'Google Play gift card', '15_google-play-50.svg'],
+    ['$50', 'DoorDash', '26_doordash-50.svg'], ['$25', 'EA Play', '22_ea-play-25.svg'], ['$25', 'AMC Theatres', '31_amc-theatres-25.svg'],
+    ['$50', 'GameStop', '24_gamestop-50.svg'], ['$50', 'Nike', '32_nike-50.svg'], ['$50', 'Twitch gift card', '20_twitch-50.svg'],
+    ['$100', 'Airbnb', '28_airbnb-100.svg'], ['$50', 'Best Buy', '33_best-buy-50.svg'], ['$50', 'Disney', '30_disney-50.svg'],
+    ['$25', "Domino's", '34_dominos-25.svg']
   ];
-  var track = document.getElementById('cardTrack'), dots = document.getElementById('dots'), car = document.getElementById('car');
-  track.innerHTML = GIFTS.map(function (g) {
-    return '<div class="slide"><div class="gift"><div class="gift-copy"><span class="eyebrow">Exchange<br>earned XP for</span><div><div class="val' + (g[0].length > 4 ? ' long' : '') + '">' + g[0] + '</div><div class="name">' + g[1] + '</div></div></div><img class="gift-img" alt="" src="art/gift/' + g[2] + '"></div></div>';
-  }).join('');
+  var car = document.getElementById('car'), dots = document.getElementById('dots'), N = GIFTS.length;
+  var cards = GIFTS.map(function (g) {
+    var im = document.createElement('img'); im.className = 'gcard'; im.alt = ''; im.src = 'art/gift/' + g[2];
+    car.insertBefore(im, dots); return im;
+  });
   var i = 0, timer, hold = false, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  GIFTS.forEach(function (_, n) {
-    var d = document.createElement('button'); d.type = 'button'; d.className = 'dot'; d.setAttribute('aria-label', 'Gift card ' + (n + 1));
+  GIFTS.forEach(function (g, n) {
+    var d = document.createElement('button'); d.type = 'button'; d.className = 'dot'; d.setAttribute('aria-label', g[0] + ' ' + g[1]);
     d.addEventListener('click', function () { go(n); }); dots.appendChild(d);
   });
   function go(n) {
-    i = (n + GIFTS.length) % GIFTS.length;
-    track.style.transform = 'translateX(' + (-i * 100) + '%)';
-    Array.prototype.forEach.call(dots.children, function (d, k) { d.classList.toggle('on', k === i); });
+    i = (n + N) % N;
+    cards.forEach(function (c, k) {
+      var d = (k - i + N) % N; if (d > N / 2) d -= N;   // shortest way round, so the deck wraps from the last card to the first
+      c.dataset.d = Math.max(-2, Math.min(2, d));
+    });
+    var from = Math.max(0, Math.min(i - 2, N - 5));
+    Array.prototype.forEach.call(dots.children, function (d, k) { d.classList.toggle('on', k === i); d.hidden = k < from || k >= from + 5; });
     clearInterval(timer);
     if (!calm) timer = setInterval(function () { if (!hold) go(i + 1); }, 3500);
   }
-  var vp = document.querySelector('.viewport'), x0 = null;
-  vp.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; hold = true; }, { passive: true });
-  vp.addEventListener('touchend', function (e) {
+  var x0 = null;
+  car.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; hold = true; }, { passive: true });
+  car.addEventListener('touchend', function (e) {
     if (x0 !== null) { var dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) go(i + (dx < 0 ? 1 : -1)); }
     x0 = null; hold = false;
   });
-  document.getElementById('prev').addEventListener('click', function () { go(i - 1); });
-  document.getElementById('next').addEventListener('click', function () { go(i + 1); });
   car.addEventListener('mouseenter', function () { hold = true; }); car.addEventListener('mouseleave', function () { hold = false; });
   go(0);
 })();
@@ -938,24 +1125,26 @@ var WALL = ["main_1001520.jpg", "main_1730600.jpg", "main_2195450.jpg", "main_22
   });
 })();
 
-/* Floating waitlist button: on while the topbar's button is out of view. */
+/* Floating waitlist button: on only while no other big Join button (topbar, players, studios) is in view. */
 (function () {
-  var top = document.querySelector('.topbar [data-join]'), fl = document.getElementById('floatJoin');
-  if (!top || !fl || !('IntersectionObserver' in window)) return;
-  new IntersectionObserver(function (e) { fl.classList.toggle('on', !e[0].isIntersecting); }).observe(top);
+  var fl = document.getElementById('floatJoin');
+  var others = [].filter.call(document.querySelectorAll('.btn-lg[data-join]'), function (b) { return b !== fl && !b.closest('dialog'); });
+  if (!fl || !others.length || !('IntersectionObserver' in window)) return;
+  var seen = new Set(), io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); });
+    fl.classList.toggle('on', seen.size === 0);
+  });
+  others.forEach(function (b) { io.observe(b); });
 })();
 
-/* Waitlist popup: every [data-join] opens it. A bare data-join starts at "player or developer?";
-   data-join="player" / "developer" goes straight to the email step, and so does every button on /players or /developers. Submits to /api/waitlist:
-   201 joined, 409 already on the list, 400 bad input, 503 server trouble. */
+/* Waitlist popup: every [data-join] opens it straight at the email. The list is stored per email and
+   type: data-join="developer" (the developers section) joins as a developer, everything else as a player; on /players or /developers
+   the page decides. Nobody is asked which they are.
+   Submits to /api/waitlist: 201 joined, 409 already on the list, 400 bad input, 503 server trouble. */
 (function () {
   var dlg = document.getElementById('waitlist');
   if (!dlg || typeof dlg.showModal !== 'function') return;
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  var NOTE = {
-    player: "We'll let you know the moment your spot opens. It's free, no spam.",
-    developer: "We'll email you when onboarding opens for your studio."
-  };
   var form = dlg.querySelector('form'), email = form.querySelector('input[name="email"]');
   var honeypot = form.querySelector('input[name="website"]'), submit = form.querySelector('.wl-submit');
   var msg = form.querySelector('.form-msg'), type = 'player';
@@ -963,35 +1152,24 @@ var WALL = ["main_1001520.jpg", "main_1730600.jpg", "main_2195450.jpg", "main_22
 
   function show(name, focusSel) {
     dlg.querySelectorAll('.wl-step').forEach(function (el) { el.hidden = el.getAttribute('data-step') !== name; });
-    var f = dlg.querySelector('.wl-step[data-step="' + name + '"] ' + focusSel);
+    var f = focusSel && dlg.querySelector('.wl-step[data-step="' + name + '"] ' + focusSel);
     if (f) f.focus();
   }
   function setMsg(text, state) {
     msg.textContent = text;
     if (state) msg.setAttribute('data-state', state); else msg.removeAttribute('data-state');
   }
-  function choose(t) {
-    type = t;
-    dlg.querySelector('[data-wl-type]').textContent = t;
-    dlg.querySelector('[data-wl-note]').textContent = NOTE[t];
-    email.placeholder = t === 'developer' ? 'you@yourstudio.com' : 'you@example.com';
-    setMsg('');
-    show('email', 'input[name="email"]');
-  }
   function open(t) {
+    type = t === 'developer' ? 'developer' : 'player';
     form.reset(); setMsg(''); submit.disabled = false;
+    email.placeholder = type === 'developer' ? 'you@yourstudio.com' : 'you@example.com';
     dlg.showModal();
-    if (NOTE[t]) choose(t); else show('type', '.wl-choice');
+    // Touch screens: no autofocus, or the keyboard jumps up over the popup before anyone has read it.
+    show('email', matchMedia('(pointer: coarse)').matches ? null : 'input[name="email"]');
   }
 
   document.querySelectorAll('[data-join]').forEach(function (el) {
     el.addEventListener('click', function (e) { e.preventDefault(); open(el.getAttribute('data-join') || AUD); });
-  });
-  dlg.querySelectorAll('.wl-choice').forEach(function (b) {
-    b.addEventListener('click', function () { choose(b.getAttribute('data-type')); });
-  });
-  dlg.querySelector('[data-wl-back]').addEventListener('click', function () {
-    show('type', '.wl-choice[data-type="' + type + '"]');
   });
   dlg.querySelectorAll('[data-wl-close]').forEach(function (b) {
     b.addEventListener('click', function () { dlg.close(); });
