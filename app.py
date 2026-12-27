@@ -1687,7 +1687,11 @@ def compute_vector_scatter():
 def dev_vectors():
     """TESTING ONLY: scatter of every game's binary tag vector (PCA to 2D),
     color-coded by K-means cluster (auto-k via silhouette). Result is cached to
-    disk since it takes minutes to compute; add ?refresh=1 to recompute."""
+    disk since it takes minutes to compute; add ?refresh=1 to recompute.
+    Admin only: a recompute ties up a worker for minutes, so a public URL
+    would let anyone take the site down by reloading it."""
+    if not is_admin():
+        return redirect(url_for('admin_login'))
     if request.args.get('refresh'):
         data = compute_vector_scatter()
         save_cluster_cache(data)
