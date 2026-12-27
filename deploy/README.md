@@ -28,18 +28,20 @@ journalctl -u capsulehotornot -n 50 --no-pager                 # check it booted
 On boot the app runs `db.init_db()`, which only creates missing tables and
 indexes, so restarting is always safe.
 
+On a new server, `./.venv/bin/python collect_capsules.py` (as `chon`) downloads
+any Steam capsule the database lists but the disk lacks (about 370 MB).
+
 ### Backups
 
-Not set up yet. A nightly dump, kept for two weeks:
-
-```bash
-# /etc/cron.d/kac-backup
-0 4 * * * postgres pg_dump -Fc game_profiles_db > /var/backups/kac-$(date +\%F).dump
-0 5 * * * root find /var/backups -name 'kac-*.dump' -mtime +14 -delete
-```
+A systemd timer (`kac-backup.timer`, 04:00 UTC) dumps the database nightly into
+`/var/backups/kac/kac-YYYY-MM-DD.dump` and deletes dumps older than 14 days.
+The server has no cron, hence the timer. Check it with
+`systemctl list-timers kac-backup.timer`; run one now with
+`systemctl start kac-backup.service`.
 
 Restore one with `pg_restore --clean --no-owner --role=capsule_app -d game_profiles_db <file>`
-(run as the `postgres` user).
+(run as the `postgres` user). The dumps live on the same disk as the database,
+so copy one off the server now and then (e.g. `scp root@<server>:/var/backups/kac/<file> .`).
 
 ## Working locally against a copy of the live data
 
