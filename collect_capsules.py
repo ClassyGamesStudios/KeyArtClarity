@@ -3,11 +3,14 @@ record it in the media table under the 'main' category.
 
 Source: https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/<appid>/capsule_616x353.jpg
 Falls back to the game's stored capsule_url (hashed) when the flat URL 404s.
-Files go to static/uploads/main_<appid>.jpg. Skips games already recorded.
+Files go to static/uploads/main_<appid>.jpg. Games already recorded get no new
+row, but their file is downloaded again if it's missing from disk (a fresh
+server has the database rows but an empty uploads folder).
 
 Run: python collect_capsules.py
 """
 import os
+import re
 import time
 import requests
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -44,12 +47,21 @@ def main():
         cur.execute('SELECT "appID" FROM media WHERE "categoryID"=%s', (category_id,))
         done = {r['appID'] for r in cur.fetchall()}
         # need capsule_url fallback per game
+        cur.execute('SELECT DISTINCT path FROM media WHERE "categoryID"=%s AND "developerID" IS NULL',
+                    (category_id,))
+        here = os.path.dirname(os.path.abspath(__file__))
+        refill = [int(m.group(1)) for r in cur.fetchall()
+                  if (m := re.fullmatch(r'static/uploads/main_(\d+)\.jpg', r['path'] or ''))
+                  and not os.path.exists(os.path.join(here, r['path']))]
         cur.execute('SELECT game_appid, capsule_url FROM game_profile')
         capsule_urls = {r['game_appid']: r['capsule_url'] for r in cur.fetchall()}
     conn.close()
 
     todo = [g['game_appid'] for g in games if g['game_appid'] not in done]
-    print(f'games={len(games)} already_done={len(done)} to_fetch={len(todo)}', flush=True)
+    print(f'games={len(games)} already_done={len(done)} to_fetch={len(todo)} '
+          f'files_to_refill={len(refill)}', flush=True)
+    new_rows = set(todo)
+    todo += refill
 
     results = []      # (appID, categoryID, path, developerID)
     counts = {'fastly': 0, 'fallback': 0, 'missing': 0}
@@ -76,7 +88,7 @@ def main():
         for fut in as_completed(futures):
             appid, path, src = fut.result()
             counts[src] += 1
-            if path:
+            if path and appid in new_rows:
                 results.append((appid, category_id, path, None))
             n += 1
             if n % 200 == 0:
