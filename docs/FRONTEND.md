@@ -166,7 +166,7 @@ Redesign the markup freely, but keep these method/path/field combinations.
 
 ## 6. Running it locally
 
-**Windows (simplest):** MySQL 8 running, then `python app.py` → http://127.0.0.1:5000
+**Windows (simplest):** Postgres running (see README), then `python app.py` → http://127.0.0.1:5000
 
 **Ubuntu / WSL (production-like):** see [../deploy/README.md](../deploy/README.md) →
 `bash deploy/run-local.sh` → http://localhost:8080

@@ -28,9 +28,16 @@ the `capsule_616x353.jpg` asset for the capsule, and the Steam Web API
    ```
    pip install -r requirements.txt
    ```
-2. MySQL 8 running locally. Connection defaults to `root`/`root` on
-   `127.0.0.1:3306`; override with `DB_HOST` / `DB_USER` / `DB_PASSWORD` /
-   `DB_NAME` env vars.
+2. Postgres 16 running locally. The easiest way is Docker:
+   ```
+   docker run -d --name kac-pg -e POSTGRES_PASSWORD=postgres \
+     -p 127.0.0.1:5432:5432 -v kac-pg-data:/var/lib/postgresql/data postgres:16
+   docker exec kac-pg createdb -U postgres game_profiles_db
+   ```
+   Connection defaults to `postgres`/`postgres` on `127.0.0.1:5432`; override
+   with `PG_HOST` / `PG_PORT` / `PG_DB` / `PG_USER` / `PG_PASSWORD` env vars
+   (or a `.env` file). For real data, restore a `pg_dump` of the server's
+   database into it (see `deploy/README.md`).
 3. Steam Web API key — set the `STEAM_API_KEY` env var, or create a
    `secrets_local.py` (gitignored) with:
    ```python
@@ -38,14 +45,14 @@ the `capsule_616x353.jpg` asset for the capsule, and the Steam Web API
    ```
 4. Seed the tags table (from `tags_data.py`) and run:
    ```
-   python db.py       # create DB + tables, seed tags + image categories
+   python db.py       # create tables, seed tags + image categories
    python app.py      # http://127.0.0.1:5000
    ```
 
 ## Layout
 
 - `app.py` — routes, Steam scraping/lookup, vectors, clustering, player matching
-- `db.py` — MySQL schema, migrations, and all queries
+- `db.py` — Postgres schema and all queries
 - `tags_data.py` — the ~448 Steam tag reference dataset (seeds the `tags` table)
 - `templates/` — Jinja templates
 - `bulk_populate.py` — one-off: bulk-load an account's owned games + vectors

@@ -66,9 +66,9 @@ def main():
             cur.executemany(
                 """INSERT INTO game_profile (game_appid, game_name, tag_id, capsule_url, vector)
                    VALUES (%s, %s, %s, %s, %s)
-                   ON DUPLICATE KEY UPDATE
-                     game_name=VALUES(game_name), tag_id=VALUES(tag_id),
-                     capsule_url=VALUES(capsule_url), vector=VALUES(vector)""",
+                   ON CONFLICT (game_appid) DO UPDATE SET
+                     game_name=EXCLUDED.game_name, tag_id=EXCLUDED.tag_id,
+                     capsule_url=EXCLUDED.capsule_url, vector=EXCLUDED.vector""",
                 results[i:i + 500],
             )
     conn.close()

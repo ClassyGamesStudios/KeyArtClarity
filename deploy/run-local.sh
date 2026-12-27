@@ -10,9 +10,9 @@ set -euo pipefail
 
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-if ! systemctl is-active --quiet mysql 2>/dev/null; then
-  echo "Starting MySQL..."
-  sudo systemctl start mysql 2>/dev/null || sudo service mysql start
+if ! systemctl is-active --quiet postgresql 2>/dev/null; then
+  echo "Starting Postgres..."
+  sudo systemctl start postgresql 2>/dev/null || sudo service postgresql start
 fi
 
 ./.venv/bin/gunicorn -c deploy/gunicorn.conf.py wsgi:application &

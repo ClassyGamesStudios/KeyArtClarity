@@ -41,7 +41,7 @@ def main():
     games = db.get_all_games()  # game_appid, game_name, tag_id, vector
     conn = db.get_connection()
     with conn.cursor() as cur:
-        cur.execute('SELECT appID FROM media WHERE categoryID=%s', (category_id,))
+        cur.execute('SELECT "appID" FROM media WHERE "categoryID"=%s', (category_id,))
         done = {r['appID'] for r in cur.fetchall()}
         # need capsule_url fallback per game
         cur.execute('SELECT game_appid, capsule_url FROM game_profile')
@@ -88,10 +88,10 @@ def main():
     with conn.cursor() as cur:
         for i in range(0, len(results), 500):
             cur.executemany(
-                'INSERT INTO media (appID, categoryID, path, developerID) VALUES (%s,%s,%s,%s)',
+                'INSERT INTO media ("appID", "categoryID", path, "developerID") VALUES (%s,%s,%s,%s)',
                 results[i:i + 500],
             )
-        cur.execute('SELECT COUNT(*) n FROM media WHERE categoryID=%s', (category_id,))
+        cur.execute('SELECT COUNT(*) n FROM media WHERE "categoryID"=%s', (category_id,))
         total = cur.fetchone()['n']
     conn.close()
 

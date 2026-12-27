@@ -83,7 +83,7 @@ def main():
     dim = db.get_tag_dimension()
     conn = db.get_connection()
     with conn.cursor() as cur:
-        cur.execute('SELECT appID FROM media WHERE categoryID=%s', (main_id,))
+        cur.execute('SELECT "appID" FROM media WHERE "categoryID"=%s', (main_id,))
         have_media = {r['appID'] for r in cur.fetchall()}
     conn.close()
 

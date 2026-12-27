@@ -61,8 +61,8 @@ PY
 
 say "Starting the app"
 stop_all
-if ! systemctl is-active --quiet mysql 2>/dev/null; then
-  sudo systemctl start mysql 2>/dev/null || sudo service mysql start
+if ! systemctl is-active --quiet postgresql 2>/dev/null; then
+  sudo systemctl start postgresql 2>/dev/null || sudo service postgresql start
 fi
 
 nohup ./.venv/bin/gunicorn -c deploy/gunicorn.conf.py wsgi:application \

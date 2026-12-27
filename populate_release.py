@@ -86,7 +86,7 @@ def main():
     with conn.cursor() as cur:
         for appid, cs, d in results:
             cur.execute(
-                "UPDATE game_profile SET comingSoonFlag=%s, releaseDateFlag=%s WHERE game_appid=%s",
+                'UPDATE game_profile SET "comingSoonFlag"=%s, "releaseDateFlag"=%s WHERE game_appid=%s',
                 (1 if cs else 0, d, appid),
             )
     conn.close()

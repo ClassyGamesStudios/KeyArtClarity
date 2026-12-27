@@ -1,122 +1,92 @@
-# Deploying CapsuleHotOrNot
+# Deploying Key Art Clarity (CapsuleHotOrNot)
 
-One Ubuntu box runs everything: gunicorn (app), MySQL 8, Caddy (TLS + static
-files), and the uploaded media on local disk. The WSL2 rehearsal below uses the
-**same files and same commands** as a real VPS — only the last section differs.
+One Ubuntu box runs everything: gunicorn (the Flask app), Postgres 16, and Caddy
+(TLS + static files). Uploaded and Steam-pulled images live on local disk under
+`static/uploads`.
 
-## Requirements
+## The production server
 
-- Ubuntu 22.04/24.04, **2 GB RAM minimum** (4 GB comfortable). Reclustering runs
-  t-SNE and a silhouette search over ~3,500 games; 1 GB instances OOM.
-- ~2 GB disk to start: 370 MB of capsules today plus the database, and the
-  media folder grows with every game ingested.
+| What | Where |
+|---|---|
+| App checkout | `/srv/capsulehotornot`, owned by the `chon` user |
+| Settings | `/srv/capsulehotornot/.env` (see `env.example`; never commit it) |
+| App service | `capsulehotornot` (systemd, unit in `capsulehotornot.service`) |
+| Database | Postgres 16, database `game_profiles_db`, app user `capsule_app` |
+| Web server | Caddy, `/etc/caddy/Caddyfile` (keyartclarity.com; certificate files in `/etc/caddy`) |
 
-## A. Rehearse locally in WSL2
-
-```powershell
-# Windows, ONE TIME, in an Administrator PowerShell — then reboot
-wsl --install -d Ubuntu-24.04
-```
-
-Optional but recommended, so systemd works exactly like on a server. In Ubuntu:
+### Ship a new version
 
 ```bash
-printf '[boot]\nsystemd=true\n' | sudo tee /etc/wsl.conf
+ssh root@<server>
+cd /srv/capsulehotornot
+sudo -u chon git pull
+sudo -u chon ./.venv/bin/pip install -q -r requirements.txt   # only if requirements changed
+systemctl restart capsulehotornot
+journalctl -u capsulehotornot -n 50 --no-pager                 # check it booted cleanly
 ```
-then back in Windows: `wsl --shutdown`, and reopen Ubuntu.
 
-```powershell
-# Windows: dump the dev database and archive the uploads
-powershell -File deploy\export-from-windows.ps1
-```
+On boot the app runs `db.init_db()`, which only creates missing tables and
+indexes, so restarting is always safe.
+
+### Backups
+
+Not set up yet. A nightly dump, kept for two weeks:
 
 ```bash
-# Ubuntu — copy the working tree straight off the Windows drive...
-cp -r /mnt/c/Users/SUHAIL/Desktop/steam ~/capsulehotornot
-cd ~/capsulehotornot && rm -rf .venv __pycache__ chon-export static/uploads
-
-# ...or clone it, once this deploy kit has been pushed:
-# sudo apt-get install -y git
-# git clone https://github.com/ClassyGamesStudios/CapsuleHotOrNot.git ~/capsulehotornot
-# cd ~/capsulehotornot
-
-bash deploy/setup-ubuntu.sh                      # MySQL, venv, Caddy, .env, schema
-nano .env                                        # paste STEAM_API_KEY
-bash deploy/import-data.sh /mnt/c/Users/SUHAIL/Desktop/steam/chon-export
-./.venv/bin/python selftest.py                   # 38 checks against a scratch DB
-
-bash deploy/run-local.sh          # gunicorn + Caddy in one terminal
+# /etc/cron.d/kac-backup
+0 4 * * * postgres pg_dump -Fc game_profiles_db > /var/backups/kac-$(date +\%F).dump
+0 5 * * * root find /var/backups -name 'kac-*.dump' -mtime +14 -delete
 ```
 
-Or run them separately in two terminals:
+Restore one with `pg_restore --clean --no-owner --role=capsule_app -d game_profiles_db <file>`
+(run as the `postgres` user).
+
+## Working locally against a copy of the live data
 
 ```bash
-./.venv/bin/gunicorn -c deploy/gunicorn.conf.py wsgi:application   # terminal 1
-APP_ROOT=$PWD caddy run --config deploy/Caddyfile                  # terminal 2
+# 1. Local Postgres (once)
+docker run -d --name kac-pg -e POSTGRES_PASSWORD=postgres \
+  -p 127.0.0.1:5432:5432 -v kac-pg-data:/var/lib/postgresql/data postgres:16
+
+# 2. Copy the live database down and load it
+ssh root@<server> 'cd /tmp && su postgres -c "pg_dump -Fc --no-owner --no-privileges game_profiles_db"' > prod.dump
+docker exec kac-pg dropdb -U postgres --if-exists game_profiles_db
+docker exec kac-pg createdb -U postgres game_profiles_db
+docker exec -i kac-pg pg_restore -U postgres -d game_profiles_db --no-owner < prod.dump
+
+# 3. Test and run
+./.venv/bin/python selftest.py    # builds and drops its own scratch database
+./.venv/bin/python app.py         # http://127.0.0.1:5000
 ```
 
-### After a Windows reboot
+With no `.env`, the app connects to `postgres`/`postgres` on `127.0.0.1:5432`,
+which is what the container above provides. `CHON_ENV` defaults to development
+locally, which enables `/player/test-login/<steam_id>`.
 
-Nothing to reinstall. Opening an Ubuntu terminal boots the distro, and MySQL is
-an enabled systemd service so it comes back on its own — only the app processes
-need restarting:
+## A new server from scratch
 
-```bash
-cd ~/capsulehotornot && bash deploy/run-local.sh
-```
+`bash deploy/setup-ubuntu.sh` installs Postgres, Python and Caddy, creates the
+database and its user, writes `.env` and creates the tables. Then:
 
-Browse **http://localhost:8080** from Windows — WSL forwards localhost
-automatically. (Skipping Caddy works too: gunicorn alone is reachable on
-**http://localhost:8000**, with Flask serving `/static` itself.) Check: landing page, `/player/join`, a Steam-less login via
-`/player/test-login/76561198036019909`, the feed, `/admin`, and a developer
-login. `CHON_ENV=development` locally keeps that test-login helper working.
+1. Put `STEAM_API_KEY` in `.env` and set `CHON_ENV=production`. In production the
+   app refuses to boot with a default `SECRET_KEY`/`ADMIN_PASSWORD` or without a
+   Steam key, and the test-login backdoor 404s.
+2. Restore a backup (above) to bring the data across.
+3. Install the systemd unit (`capsulehotornot.service`) and the Caddyfile.
+4. Firewall: 80/443 and SSH only. Postgres listens on localhost only by default;
+   keep it that way.
+5. Steam OpenID only works over the public HTTPS domain, so log in via the
+   domain, not the IP.
 
-To exercise the systemd unit as well (needs `systemd=true` above):
-
-```bash
-sudo useradd -r -s /usr/sbin/nologin chon || true
-sudo mkdir -p /srv && sudo cp -r ~/capsulehotornot /srv/capsulehotornot
-sudo chown -R chon:chon /srv/capsulehotornot
-sudo cp deploy/capsulehotornot.service /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now capsulehotornot
-systemctl status capsulehotornot && journalctl -u capsulehotornot -f
-```
-
-## B. The same thing on a real VPS
-
-Identical, with these differences:
-
-1. **Deploy to `/srv/capsulehotornot`** owned by the `chon` user (the systemd
-   unit assumes this path).
-2. **`CHON_ENV=production`** in `.env`. The app then 404s the `/player/test-login`
-   backdoor and refuses to boot with a default `SECRET_KEY`/`ADMIN_PASSWORD` or a
-   missing `STEAM_API_KEY`.
-3. **Caddyfile**: comment out the `:8080` block, uncomment the domain block, and
-   point an A record at the server. Caddy gets a Let's Encrypt certificate by
-   itself — nothing else to configure.
-4. **Firewall** — 80/443 and SSH only. MySQL must never be reachable:
-   ```bash
-   sudo ufw default deny incoming && sudo ufw allow OpenSSH
-   sudo ufw allow 80,443/tcp && sudo ufw enable
-   ```
-   Confirm `bind-address = 127.0.0.1` in `/etc/mysql/mysql.conf.d/mysqld.cnf`.
-5. **Steam OpenID** only works over the public HTTPS domain — the realm and
-   return URL are derived from the request, so log in via the domain, not the IP.
-6. **Backups** (cron):
-   ```bash
-   0 4 * * * mysqldump --single-transaction game_profiles_db | gzip > /var/backups/chon-$(date +\%F).sql.gz
-   0 5 * * 0 tar -czf /var/backups/uploads-$(date +\%F).tar.gz -C /srv/capsulehotornot/static uploads
-   ```
-
-### Scraping from the server
+## Scraping from the server
 
 Steam rate-limits datacenter IPs harder than residential ones, and this project
-has been blocked before. Either keep running `ingest_upcoming.py` /
-`collect_capsules.py` from your own machine against the server's database, or run
-them on the box gently (concurrency <= 5-8, off-peak) and expect the occasional
-15-60 minute cooldown.
+has been blocked before. Either run `ingest_upcoming.py` / `collect_capsules.py`
+from your own machine against the server's database, or run them on the box
+gently (concurrency <= 5-8, off-peak) and expect the occasional 15-60 minute
+cooldown.
 
-### After adding games
+## After adding games
 
 Clustering is cached in `vectors_cache.json` and new games are invisible to
 genre matching until it is rebuilt. `/dev/vectors` shows a staleness warning;

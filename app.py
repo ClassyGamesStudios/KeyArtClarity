@@ -1,5 +1,5 @@
 """
-GameDev Portal — Flask app (MySQL-backed).
+GameDev Portal — Flask app (Postgres-backed).
 
 Scope so far:
   * Assume the user is already logged in (no login/signup yet); a developer
@@ -8,7 +8,7 @@ Scope so far:
     card is clickable and opens a dedicated game page showing its tags.
   * "Add new game profile" -> enter a Steam App ID -> we look up the game's
     tags (with numeric tag ids) and its main capsule image, store them in
-    MySQL, and link the app id to the developer.
+    the database, and link the app id to the developer.
 
 Player side (separate portal at /player/*):
   * Sign in with Steam via Steam OpenID. On the callback we verify with Steam,
@@ -19,7 +19,7 @@ Player side (separate portal at /player/*):
     game with playtime > 0 sums that playtime into each of the game's tags,
     storing the {tag_id: total_minutes} map in players_profile.tags_totals.
 
-Persistence (MySQL, db=game_profiles_db):
+Persistence (Postgres, db=game_profiles_db):
   developer_profile : who owns which game app ids (JSON list)
   game_profile      : one row per app id (name, ordered tag_id JSON list, capsule_url)
   tags              : reference table (tag_id -> tag_name), seeded from tags_data.py

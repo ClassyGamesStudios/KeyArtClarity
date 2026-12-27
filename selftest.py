@@ -9,8 +9,7 @@ import os
 import sys
 import tempfile
 
-os.environ['DB_NAME'] = 'chon_selftest'
-os.environ['PG_HOST'] = ''    # keep the waitlist in the scratch MySQL db, even if .env names a Postgres
+os.environ['PG_DB'] = 'chon_selftest'   # beats any PG_DB in .env (real env vars win)
 
 import db                                     # noqa: E402  (must follow env var)
 import app as A                               # noqa: E402
@@ -32,11 +31,14 @@ def check(label, cond, detail=''):
 def drop_scratch():
     conn = db.get_connection(with_db=False)
     with conn.cursor() as cur:
-        cur.execute('DROP DATABASE IF EXISTS chon_selftest')
+        cur.execute('DROP DATABASE IF EXISTS chon_selftest WITH (FORCE)')
     conn.close()
 
 
 drop_scratch()
+conn = db.get_connection(with_db=False)
+conn.execute('CREATE DATABASE chon_selftest')
+conn.close()
 
 # --- schema from scratch -----------------------------------------------------
 db.init_db()
@@ -46,7 +48,7 @@ check('init_db builds the schema on an empty server', True)
 check('seed_tags populates tags', tags > 0, f'{tags} tags')
 check('seed_image_categories populates categories', cats > 0, f'{cats} categories')
 check('tag dimension matches tag count', db.get_tag_dimension() == tags)
-db.init_db()   # must be idempotent (indexes, columns, dedupe migration)
+db.init_db()   # must be idempotent
 check('init_db is idempotent', True)
 
 # --- developer auth ----------------------------------------------------------
@@ -149,7 +151,7 @@ check('vote POST redirects', client.post('/player/vote', data=vote).status_code 
 def score(media_id):
     conn = db.get_connection()
     with conn.cursor() as cur:
-        cur.execute('SELECT * FROM media_score_log WHERE mediaID=%s', (media_id,))
+        cur.execute('SELECT * FROM media_score_log WHERE "mediaID"=%s', (media_id,))
         row = cur.fetchone()
     conn.close()
     return row
@@ -202,9 +204,9 @@ db.add_mediaid_to_developer(did, win_id)
 db.delete_media(win_id)
 conn = db.get_connection()
 with conn.cursor() as cur:
-    cur.execute('SELECT COUNT(*) n FROM media WHERE mediaID=%s', (win_id,))
+    cur.execute('SELECT COUNT(*) n FROM media WHERE "mediaID"=%s', (win_id,))
     gone = cur.fetchone()['n'] == 0
-    cur.execute('SELECT COUNT(*) n FROM media_score_log WHERE mediaID=%s', (win_id,))
+    cur.execute('SELECT COUNT(*) n FROM media_score_log WHERE "mediaID"=%s', (win_id,))
     no_score = cur.fetchone()['n'] == 0
 conn.close()
 db.remove_mediaid_from_developer(did, win_id)
@@ -213,21 +215,6 @@ check('developer mediaIDs no longer lists it',
       win_id not in db.get_developer_by_id(did)['mediaIDs'])
 
 # --- waitlist ----------------------------------------------------------------
-# Old shape (email, role, referral_code, created_at) is renamed in place, rows kept.
-conn = db.get_connection()
-with conn.cursor() as cur:
-    cur.execute('DROP TABLE waitlist')
-    cur.execute("""CREATE TABLE waitlist (waitlistID INT AUTO_INCREMENT PRIMARY KEY,
-                   email VARCHAR(255) NOT NULL UNIQUE, role VARCHAR(20),
-                   referral_code VARCHAR(16), created_at DATETIME DEFAULT CURRENT_TIMESTAMP)""")
-    cur.execute("INSERT INTO waitlist (email, role) VALUES ('old@x.com', 'developer')")
-conn.close()
-db.ensure_waitlist_table()
-db.ensure_waitlist_table()   # idempotent
-rows = db.get_waitlist()
-check('old waitlist migrated to emailID/type/timestamp, row kept',
-      [(r['emailID'], r['type']) for r in rows] == [('old@x.com', 'developer')], str(rows))
-
 check('new email joins', db.add_to_waitlist('New@Example.com ', 'player') == 'joined')
 check('same email + same type is reported as already on it',
       db.add_to_waitlist('new@example.com', 'player') == 'exists')
@@ -240,10 +227,10 @@ check('email stored lowercased, once per type',
 conn = db.get_connection()
 try:
     with conn.cursor() as cur:   # bypass the pre-check: the (emailID, type) key must still refuse it
-        cur.execute("INSERT INTO waitlist (emailID, type) VALUES ('new@example.com', 'player')")
+        cur.execute("""INSERT INTO waitlist ("emailID", type) VALUES ('new@example.com', 'player')""")
     check('UNIQUE (emailID, type) rejects a duplicate insert', False)
 except Exception as e:
-    check('UNIQUE (emailID, type) rejects a duplicate insert', db._is_unique_violation(e))
+    check('UNIQUE (emailID, type) rejects a duplicate insert', isinstance(e, db.IntegrityError))
 conn.close()
 try:
     db.add_to_waitlist('z@x.com', 'press')
@@ -267,7 +254,7 @@ before = db.waitlist_count()
 r = client.post('/api/waitlist', json={'email': 'bot@x.com', 'type': 'player', 'website': 'spam'})
 check('API: honeypot looks successful but stores nothing',
       r.status_code == 201 and db.waitlist_count() == before)
-check('waitlist_count matches rows', db.waitlist_count() == 5, str(db.waitlist_count()))
+check('waitlist_count matches rows', db.waitlist_count() == 4, str(db.waitlist_count()))
 
 print(f'\n{len(ok)} passed, {len(fail)} failed')
 for f in fail:
